@@ -62,8 +62,8 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:
 @media(min-width:760px){#inv{height:min(94vh,690px)}#inv .g{grid-template-columns:400px minmax(0,1fr)}.dl{height:620px;border:0;border-right:1px solid var(--ln)}.dl>img{height:560px;top:26px}}
 </style>
 <section id="inv" hidden role="dialog" aria-label="Рагвар"></section>
-<script src="battle.js"></script>
-<script src="rules.js"></script>
+<script src="battle.js?v=2"></script>
+<script src="rules.js?v=2"></script>
 <script>
 {
 const $=i=>document.getElementById(i),q=(e,s)=>e.querySelectorAll(s),SZ=6336,PX=SZ/154,sT=Math.sin(50*Math.PI/180),cT=Math.cos(50*Math.PI/180),still=matchMedia('(prefers-reduced-motion:reduce)').matches;
@@ -234,7 +234,7 @@ let last=0;function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;s
  if(aimV){const k=still?1:1-Math.exp(-dt*7);V.s*=Math.pow(aimV.s/V.s,k);V.x+=(aimV.x-V.x)*k;V.y+=(aimV.y-V.y)*k;clampV();dirty=1;if(Math.abs(aimV.s/V.s-1)<.004&&Math.hypot(aimV.x-V.x,aimV.y-V.y)<3)aimV=null;else if(Math.abs(aimV.s/V.s-1)<.004&&++sh>70){aimV=null}}else sh=0;
  if(dirty){dirty=0;draw()}requestAnimationFrame(frame)}
 (async()=>{let n=0;const N=6,pr=()=>{const e=$('lb');if(!e)return;e.style.width=Math.min(100,++n/N*100)+'%'};
- try{W0=await(await fetch('world.json')).json();GR=W0.G.map(v=>v/10);pr();WD=world(W0);S=newGame(W0);S.rnd=Math.random;own=S.own;units=S.units;g=S.T.yolt;g.sel='ky';units.forEach(u=>{u.a=me(u)?.6:-.7});await Promise.all([...['r','cart'].map(async k=>{IM[k]=await bmp(k+'.webp');pr()}),slice('p.webp',[0,1,2,3,4,5,6,7].map(i=>'p'+i),200,200).then(pr),slice('i.webp','helm0 helm1 chest0 chest1 legs0 legs1 sword0 sword1 axe0 axe1 spear0 spear1 arr1'.split(' ').map(i=>'i_'+i),160,160).then(pr)]);
+ try{W0=await(await fetch("world.json?v=2")).json();GR=W0.G.map(v=>v/10);pr();WD=world(W0);S=newGame(W0);S.rnd=Math.random;own=S.own;units=S.units;g=S.T.yolt;g.sel='ky';units.forEach(u=>{u.a=me(u)?.6:-.7});await Promise.all([...['r','cart'].map(async k=>{IM[k]=await bmp(k+'.webp');pr()}),slice('p.webp',[0,1,2,3,4,5,6,7].map(i=>'p'+i),200,200).then(pr),slice('i.webp','helm0 helm1 chest0 chest1 legs0 legs1 sword0 sword1 axe0 axe1 spear0 spear1 arr1'.split(' ').map(i=>'i_'+i),160,160).then(pr)]);
  size();
  bmp('mask.png').then(b=>{const c=document.createElement('canvas');MW=c.width=b.width;c.height=b.height;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(b,0,0);const d=x.getImageData(0,0,c.width,c.height).data,m=new Uint8Array(c.width*c.height);for(let i=0;i<m.length;i++)m[i]=d[i*4];mask=m;dirty=1});
  await over(LOOK[S.m][0]);pr();hud();look();sendCarts();const u=sel(),[a,b]=S2(u.x,u.z);V.x=3200;V.y=3180;V.s=fit();clampV();setTimeout(()=>fly(u),900);$('load').remove();(async()=>{for(const k of['sword1','sword0','axe1','spear1'])await slice(`f_${k}.webp`,[0,1,2,3,4,5,6,7].map(i=>`f_${k}_${i}`),460,680)})();tip('Коснись карты, чтобы проложить путь',6000);document.fonts&&document.fonts.ready.then(()=>dirty=1);requestAnimationFrame(t=>{last=t;frame(t)})}catch(e){$('lt').textContent='Карта не загрузилась. Обнови страницу.';console.error(e)}})();
