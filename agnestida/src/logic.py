@@ -11,7 +11,7 @@ with P() as p:
             g.wait_for_timeout(200)
             if E('!!document.querySelector("#ok:not([hidden])")&&!document.querySelector("#card").hidden'):shot();print('  >',T('#card'));g.click('#ok')
             elif E('!__a.busy()'):return
-        raise SystemExit('завис')
+        raise SystemExit(f'завис {errs}')
     click=lambda k:E("k=>{const p=__a.W().P[k],[a,b]=__a.S2(p[0],p[1]);__a.click(a,b)}",k)
     print('владения',E('Object.entries(__a.own).filter(e=>e[1]==="yolt").map(e=>e[0]).join()'))
     click('m1');g.wait_for_timeout(500);d=E('[__a.P().length,__a.P().filter(p=>p.d<=__a.sel().mv+.01).length,__a.sel().mv]');click('m1');g.wait_for_timeout(900);i=E('(u=>[u.go&&u.go.i,u.go&&u.go.m])(__a.sel())');assert i[1]==d[2] and i[0]>0
@@ -25,7 +25,7 @@ with P() as p:
     M=lambda:E('__a.units.filter(u=>u.lord==="yolt").map(u=>u.men)');a=M();g.click('[data-d="+1sp"]');b1=M();assert b1[1]['sp']==1 and b1[0]['sp']==a[0]['sp']-1
     g.fill('[data-n=bar]','7');assert M()[1]['ar']==7;g.fill('[data-n=bar]','999');g.press('[data-n=bar]','Tab');assert M()[0]['ar']==0;g.fill('[data-n=aar]','9');assert M()[0]['ar']==9
     E('(e=>{e.value=2;e.dispatchEvent(new Event("input"))})(document.querySelector("[data-n=rcv]"))');assert M()[1]['cv']==2;shot();print('обмен',M());g.click('#inv .x')
-    E('__a.meet(__a.units.find(u=>u.lord!=="yolt"))');g.wait_for_timeout(200);shot();print('шанс',T('#card .odds'));g.click('#k1');g.wait_for_timeout(300);wait();shot();print(T('#card'))
+    E('(()=>{const e=__a.units.find(u=>u.lord!=="yolt");[e.x,e.z]=__a.free(e.x+9,e.z);__a.meet(e)})()');g.wait_for_timeout(200);shot();print('шанс',T('#card .odds'));g.click('#k1');g.wait_for_timeout(300);wait();shot();print(T('#card'))
     for k in range(14):
         g.click('#end');wait();c=E('document.querySelector("#card").hidden')or T('#card');print(T('#sea'),T('#res'),'|',T('#tip'),'|',c)
         if k in(0,3,6,8):shot()
