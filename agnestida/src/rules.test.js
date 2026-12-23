@@ -13,7 +13,7 @@ S.T.yolt.ag = 5; R.forge(S, 'f1', 'helm'); month(S); const c = S.carts.find(c =>
 R.forge(S, 'f1', 'helm'); month(S); S.siege.yolt = { by: 'khon', turn: S.turn }; const k = S.carts.find(c => c.item); [1, 2, 3].forEach(() => R.carts(S, W)); assert(S.carts.includes(k)); delete S.siege.yolt;
 /* стройка: одна в месяц, стены до 3, остальное до 2, плата сразу */
 S = start(); Object.assign(S.T.yolt, { go: 500, br: 500, ho: 500, ag: 50 }); assert(R.build(S, 'yolt', 'go')); assert.equal(S.T.yolt.br, 500 - RU.build.go[0].br); assert(!R.build(S, 'yolt', 'wall'), 'вторая стройка в тот же месяц');
-for (const b in RU.build) for (let i = 0; i < 5; i++) { S.turn++; R.build(S, 'yolt', b); } assert.deepEqual(S.gar.yolt.b, { wall: 3, go: 2, br: 2, ho: 2, ag: 2 });
+for (const b in RU.build) for (let i = 0; i < 5; i++) { S.turn++; R.build(S, 'yolt', b); } assert.deepEqual(S.gar.yolt.b, { wall: 3, go: 2, br: 2, ho: 2 });
 /* прибавка: за 10 месяцев ровно 20% от того, что даёт округа */
 const base = R.income(S, 'yolt'); assert(Math.abs(base.up.br - base.br * .4) < 1e-9); const b0 = S.T.yolt.br; for (let i = 0; i < 10; i++) R.tick(S, W); assert(Math.abs(S.T.yolt.br - b0 - base.br * 14) <= 1);
 /* чужой город прибавки округе не даёт */
@@ -23,5 +23,7 @@ const a = { lvl: 1, xp: 0, n: 'к' }, q = { lvl: 1, xp: 0, n: 'р' }; for (let i
 /* партия прежнего вида (v1) поднимается до нового и играется дальше */
 const o = start(); o.v = 1; for (const h of R.HOUSES) { Object.assign(o.T[h], { store: [], job: null }); delete o.T[h].acc; for (const k of ['store', 'b', 'built']) delete o.gar[h][k]; } delete o.jobs; o.units.forEach(u => { delete u.bag; u.lvl = 9; }); o.T.yolt.store = ['helm']; o.T.yolt.job = ['sword', 0, 2];
 const L = R.lift(JSON.parse(JSON.stringify(o))); L.rnd = () => .5; assert.deepEqual([L.v, L.gar.yolt.store, L.jobs.f1, L.units[0].lvl], [R.SAVE, ['helm'], ['sword', 0, 2], 7]); for (let i = 0; i < 12; i++) { month(L); for (const h of R.HOUSES) for (const e of R.aiMonth(L, W, h)); }
+/* второй вид: построенная плавильня исчезает, цена обоих уровней возвращается */
+const o2 = start(), c0 = { ...o2.T.yolt }; o2.v = 2; for (const h of R.HOUSES) { o2.gar[h].b.ag = h === 'yolt' ? 2 : 0; o2.T[h].acc.ag = 0; } R.lift(o2); assert.deepEqual([o2.v, o2.T.yolt.go - c0.go, o2.T.yolt.br - c0.br, 'ag' in o2.gar.yolt.b, 'ag' in o2.T.yolt.acc], [R.SAVE, 46, 32, false, false]);
 console.log('округа Йольта:', Object.keys(R.AREA).filter(k => R.AREA[k] === 'yolt').join(' ')); for (const h of R.HOUSES) { const i = R.income(start(), h); console.log(h.padEnd(7), 'золото', i.go, 'бронза', i.br, 'лошади', i.ho, 'руда', i.ore, 'округа', Object.keys(R.AREA).filter(k => R.AREA[k] === h).join(' ')); }
 console.log('всё сходится');

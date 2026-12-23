@@ -9,8 +9,10 @@ const BT = {
   /* личная прибавка рагвару: [урон, живучесть] за вещь из агнестии */
   own: { helm: [0, 4], chest: [0, 12], legs: [0, 8], sword: [1.7, 0], axe: [1.7, 0], spear: [.85, 0] },
   /* прибавка всему войску от вещи командира */
-  army: { helm: { def: .05 }, chest: { def: .19 }, legs: { def: .09 }, sword: { atk: .10 }, axe: { sp: .25 }, spear: { cv: .2 }, arr: { ar: .2 } },
-  luck: .4, wall: .65, wallUp: .12, flee: .35, rounds: 12,
+  army: { helm: { def: .05 }, chest: { def: .19 }, legs: { def: .09 }, sword: { atk: .10 }, axe: { sp: .25 }, spear: { cv: .3 }, arr: { ar: .4 } },
+  /* Плавность шанса. luck: удача дня, разброс силы каждой стороны; front: тесный фронт, лишние люди стоят сзади и бьют вполсилы.
+     Перевес в 1,2 раза даёт около 60%, в полтора 71-77%, вдвое 85-89% (меньше, когда в обоих войсках есть рагвары), 90% и больше только при перевесе сильнее двойного */
+  luck: 1, front: .6, wall: .6, wallUp: .2, flee: .35, rounds: 12,
   /* что даёт командир войску с уровня 1 по 7 (индекс: уровень). Сам рагвар с каждым уровнем дерётся сильнее (см. hero) */
   rank: { atk: [0, 0, .05, .05, .05, .05, .05, .1], def: [0, 0, 0, 0, .06, .06, .06, .11], mv: [0, 0, 0, 4, 4, 4, 4, 4], tend: [0, 0, 0, 0, 0, .15, .15, .15], siege: [0, 0, 0, 0, 0, 0, .15, .15] }
 };
@@ -28,7 +30,7 @@ const mass = s => { let m = s.men.sp + s.men.ar + s.men.cv; for (const r of s.rg
 /* удар стороны a по стороне d: сколько здоровья снимается с каждого рода. Считается тысячи раз за месяц, поэтому без лишних объектов */
 const T3 = ['sp', 'ar', 'cv'];
 function strike(a, d, only, f, rnd) {
-  const M = mass(d); if (M <= 0) return { sp: 0, ar: 0, cv: 0, rg: 0 };
+  const M = mass(d); if (M <= 0) return { sp: 0, ar: 0, cv: 0, rg: 0 }; const Q = mass(a); f *= Math.pow(2 * Q / (Q + M), -BT.front);
   let all = 0; const pow = { sp: 0, ar: 0, cv: 0 };
   for (const t of T3) if (!only || only === t) all += pow[t] = cnt(a, t) * BT.atk[t] * (t === 'ar' ? a.b.ar : 1);
   if (!only) for (const r of a.rg) if (r.h > 0) all += r.a;
@@ -43,13 +45,14 @@ function take(s, h) {
 }
 /* Этапы: залп лучников, удар конницы, рубка до бегства одной из сторон */
 function battle(u, e, rnd = Math.random, log) {
-  const A = side(u), D = side(e); if (e.wall) D.b.def -= BT.rank.siege[u.lvl]; A.b.atk *= 1 + (rnd() * 2 - 1) * BT.luck; D.b.atk *= 1 + (rnd() * 2 - 1) * BT.luck;  // удача дня
-  const note = n => log && log.push([n, mass(A) / A.start, mass(D) / D.start]);
+  const A = side(u), D = side(e); if (e.wall) D.b.def -= BT.rank.siege[u.lvl]; const day = () => Math.exp((rnd() + rnd() + rnd() - 1.5) * BT.luck); A.b.atk *= day(); D.b.atk *= day();  // удача дня
+  const now = s => T3.map(t => Math.ceil(cnt(s, t) - 1e-9)), note = n => log && log.push([n, mass(A) / A.start, mass(D) / D.start, now(A), now(D)]);   // для показа: этап, доли сил, люди по родам
+  note('');
   const step = (only, f) => { const x = strike(A, D, only, f, rnd), y = strike(D, A, only, f, rnd); take(D, x); take(A, y); };
-  step("ar", .5); note('Залп лучников'); step("cv", .5); note('Удар конницы');
-  let a = 1, d = 1, n = 0; do { step(null, .8); a = mass(A) / A.start; d = mass(D) / D.start; n++; if (n % 2) note('Рубка'); } while (a > BT.flee && d > BT.flee && n < BT.rounds);
+  step("ar", .5); note('ar'); step("cv", .5); note('cv');
+  let a = 1, d = 1, n = 0; do { step(null, .8); a = mass(A) / A.start; d = mass(D) / D.start; n++; if (n % 2) note('cut'); } while (a > BT.flee && d > BT.flee && n < BT.rounds);
   const win = a - d > 0, res = (s, f) => ({ men: Object.fromEntries(['sp', 'ar', 'cv'].map(t => { const n = Math.ceil(cnt(s, t) - 1e-9); return [t, n + Math.round((f.men[t] - n) * BT.rank.tend[f.lvl])]; })), rag: s.rg.slice(s.skip).map(r => r.h > r.h0 * .12) });
-  note(win ? 'Враг бежит' : 'Твои бегут'); return { win, a: res(A, u), d: res(D, e) };
+  note('end'); return { win, a: res(A, u), d: res(D, e) };
 }
 /* шанс победы u в процентах. Если первые бои все кончились одинаково, исход ясен и дальше не считаем */
 function odds(u, e, n = 240) { let s = 7, w = 0, i = 0; const r = () => (s = s * 16807 % 2147483647) / 2147483647, sure = Math.max(12, n >> 2); while (i < n) { w += battle(u, e, r).win; if (++i === sure && (!w || w === i)) break; } return Math.min(97, Math.max(3, Math.round(w / i * 100))); }
