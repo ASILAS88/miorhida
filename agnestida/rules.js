@@ -12,6 +12,15 @@ const RU = {
   wage: n => n / 10 + (n / 40) ** 2, desert: .1,
   hire: { sp: { br: 3, go: 2 }, ar: { go: 4, br: 1 }, cv: { ho: 3, br: 1, go: 2 } }, n: 5, up: 10, cmd: 4, rag: 6, heal: 6,
   item: { helm: 1, chest: 3, legs: 2, sword: 2, axe: 2, spear: 1, arr: 1 }, melt: .7,
+  /* Сооружения города. Стены три уровня, остальные два; в одном городе одна стройка в месяц.
+     Четыре двора прибавляют процент к тому, что даёт сам город и его округа. Прибавки не складываются между городами */
+  build: {
+    wall: [{ go: 14, br: 10 }, { go: 22, br: 18 }, { go: 30, br: 26, ag: 2 }],
+    go: [{ br: 14, ho: 5 }, { br: 22, ho: 10 }], br: [{ go: 8, ho: 3 }, { go: 14, ho: 6 }], ho: [{ go: 8, br: 4 }, { go: 14, br: 8 }], ag: [{ go: 18, br: 12 }, { go: 28, br: 20 }]
+  },
+  gain: { go: [0, .1, .2], br: [0, .2, .4], ho: [0, .2, .4], ag: [0, .2, .4] },
+  /* опыт: командиру больше, рагвару в строю чуть меньше; за поражение по единице. До следующего уровня нужно 2 × уровень + 2 */
+  xp: { cmd: 3, rag: 2, lost: 1 }, top: 7, need: l => 2 * l + 2,
   mv: 36, legs: 5, near: 2.6,
   road: [20, 45]   // обоз: до 20 хода один месяц в пути, до 45 два, дальше три
 };
@@ -27,7 +36,7 @@ const wounded = (S, L) => L.forEach(r => S.hurt.push({ i: r.i, lvl: r.lvl, xp: r
 const seeker = (S, c) => S.pool.find(r => RAG[r.i][1] === c) || S.pool[0];
 const men = u => u.men.sp + u.men.ar + u.men.cv, heads = u => men(u) + u.rag.length + 1;
 const worn = r => WEAR.filter(k => r.gear[k]).concat(r.w[1] ? [r.w[0]] : []);
-const maxMove = u => RU.mv + (u.gear.legs ? RU.legs : 0);
+const maxMove = u => RU.mv + (u.gear.legs ? RU.legs : 0) + BT.rank.mv[u.lvl];
 const can = (t, c) => Object.keys(c).every(k => t[k] >= c[k]), pay = (t, c) => { for (const k in c) t[k] -= c[k]; };
 const castles = (S, h) => HOUSES.filter(c => S.own[c] === h);
 /* свой замок, в котором стоит командир */
@@ -38,16 +47,44 @@ const at = (W, u, k) => { const d = W.D[k]; return Math.hypot(u.x - d[0], u.z - 
 const forces = (S, h) => S.units.filter(u => u.lord === h);
 const crew = (S, h) => forces(S, h).reduce((a, u) => a + heads(u), 0) + castles(S, h).reduce((a, c) => a + heads(S.gar[c]) - 1, 0);
 const wage = (S, h) => Math.round(RU.wage(crew(S, h)));
-function income(S, h) { const o = { go: 0, br: 0, ho: 0, ore: 0 }; for (const c of castles(S, h)) if (!S.siege[c]) { for (const k in RU.castle) o[k] += RU.castle[k]; o.go += RU.more[c] || 0; } for (const k in S.own) if (S.own[k] === h && k.length < 4) { const i = RU.inc[k[0]]; if (i) o[i[0]] += i[1]; if (k[0] === 'm') o.ore += RU.ore; } return o; }
+/* округа: у каждого места свой город: исконный хозяин, а у ничьих ближайший по дороге. Заполняет world() */
+const AREA = {};
+/* что дают дому h города и их округи: {город: {go, br, ho, ore}} */
+function areas(S, h) {
+  const A = {}; for (const c of HOUSES) { A[c] = { go: 0, br: 0, ho: 0, ore: 0 }; if (S.own[c] === h && !S.siege[c]) { for (const k in RU.castle) A[c][k] += RU.castle[k]; A[c].go += RU.more[c]; } }
+  for (const k in S.own) if (S.own[k] === h && k.length < 4) { const a = A[AREA[k]], i = RU.inc[k[0]]; if (i) a[i[0]] += i[1]; if (k[0] === 'm') a.ore += RU.ore; }
+  return A;
+}
+/* доход дома за месяц; up: прибавка от сооружений, дробная, копится в T.acc */
+function income(S, h) {
+  const o = { go: 0, br: 0, ho: 0, ore: 0, up: { go: 0, br: 0, ho: 0, ag: 0 } }, A = areas(S, h);
+  for (const c in A) for (const k in A[c]) { const r = k === 'ore' ? 'ag' : k; o[k] += A[c][k]; if (S.own[c] === h && !S.siege[c]) o.up[r] += A[c][k] * RU.gain[r][S.gar[c].b[r]]; }
+  return o;
+}
+/* дробная прибавка: целая часть идёт в казну, остаток ждёт следующего месяца */
+const save = (t, k, v) => { const a = t.acc[k] + v, n = Math.floor(a + 1e-9); t.acc[k] = a - n; t[k] += n; return n; };
+const nextUp = (S, c, b) => RU.build[b][S.gar[c].b[b]];
+const canBuild = (S, c, b) => { const p = nextUp(S, c, b); return !!p && !S.siege[c] && S.gar[c].built !== S.turn && can(S.T[S.own[c]], p); };
+function build(S, c, b) { if (!canBuild(S, c, b)) return false; pay(S.T[S.own[c]], nextUp(S, c, b)); S.gar[c].b[b]++; S.gar[c].built = S.turn; return true; }
+const wallOf = (S, c) => BT.wall + BT.wallUp * S.gar[c].b.wall;
+const forges = (S, h) => Object.keys(S.own).filter(k => k[0] === 'f' && S.own[k] === h);
 
-const SAVE = 1;   // номер вида сохранений: увеличить, если старые партии с новыми правилами не дружат
+const SAVE = 2;   // номер вида сохранений: увеличить, если старые партии с новыми правилами не дружат
+/* партия прежнего вида: общий склад уходит в город, начатая работа в кузницу */
+function lift(t) {
+  if (t?.v !== 1) return t; t.v = 2; t.jobs = {};
+  for (const c of HOUSES) Object.assign(t.gar[c], { store: [], b: { wall: 0, go: 0, br: 0, ho: 0, ag: 0 }, built: -1 });
+  for (const h of HOUSES) { const T = t.T[h], c = castles(t, h)[0], f = forges(t, h)[0]; T.acc = { go: 0, br: 0, ho: 0, ag: 0 }; if (c) t.gar[c].store.push(...T.store); if (T.job && f) t.jobs[f] = T.job; delete T.store; delete T.job; }
+  t.units.forEach(u => u.bag = []); for (const r of [...t.units, ...t.units.flatMap(u => u.rag), ...HOUSES.flatMap(c => t.gar[c].rag), ...t.pool, ...t.hurt]) r.lvl = Math.min(RU.top, r.lvl);
+  return t;
+}
 function newGame(W) {
-  const S = { v: SAVE, m: 2, yr: 629, turn: 0, own: {}, ore: {}, units: [], T: {}, n: 0, gar: {}, siege: {}, carts: [], fallen: [], pool: [], hurt: [] };
+  const S = { v: SAVE, m: 2, yr: 629, turn: 0, own: {}, ore: {}, units: [], T: {}, n: 0, gar: {}, siege: {}, carts: [], fallen: [], pool: [], hurt: [], jobs: {} };
   /* свои сёла, рудник и кузница с первого дня, остальное ничьё */
   for (const k in W.OWN) S.own[k] = W.OWN[k] && ('mfv'.includes(k[0]) || RU.gift.includes(k)) ? W.OWN[k] : null;
-  for (const h of HOUSES) { S.own[h] = h; S.gar[h] = { n: 'Гарнизон', none: 1, castle: h, mil: RU.town[h], lvl: 1, gear: gear0(), w: ['sword', 0], arr: 0, men: { sp: 3, ar: 3, cv: 0 }, rag: [] }; S.T[h] = { ag: 3, go: 16, br: 8, ho: 6, store: [], job: null, bless: 0, idle: 0, sore: {} }; }
+  for (const h of HOUSES) { S.own[h] = h; S.gar[h] = { n: 'Гарнизон', none: 1, castle: h, mil: RU.town[h], lvl: 1, gear: gear0(), w: ['sword', 0], arr: 0, men: { sp: 3, ar: 3, cv: 0 }, rag: [], store: [], b: { wall: 0, go: 0, br: 0, ho: 0, ag: 0 }, built: -1 }; S.T[h] = { ag: 3, go: 16, br: 8, ho: 6, acc: { go: 0, br: 0, ho: 0, ag: 0 }, bless: 0, idle: 0, sore: {} }; }
   for (const k in S.own) if (k[0] === 'm' && k.length < 4) S.ore[k] = S.own[k] ? 1 : 0;
-  const U = (id, i, lord, gear, w, sp, ar, cv, rag) => { const d = W.D[lord]; S.units.push({ ...ragvar(i, gear, w, 2), id, lord, men: { sp, ar, cv }, rag, arr: 0, x: (d[0] | 0) + .5, z: (d[1] | 0) + .5, mv: RU.mv, a: 0, ph: -1, rest: -1 }); };
+  const U = (id, i, lord, gear, w, sp, ar, cv, rag) => { const d = W.D[lord]; S.units.push({ ...ragvar(i, gear, w, 2), id, lord, men: { sp, ar, cv }, rag, bag: [], arr: 0, x: (d[0] | 0) + .5, z: (d[1] | 0) + .5, mv: RU.mv, a: 0, ph: -1, rest: -1 }); };
   /* у каждого 26 воинов, 2 рагвара и снаряжения на 4 агнестии */
   const id = n => RAG.findIndex(r => r[0] === n), R = (n, ...a) => ragvar(id(n), ...a);
   U('ky', id('Кьяргир'), 'yolt', gear0(1), ['sword', 1], 11, 11, 4, [R('Аскел', gear0(1)), R('Торвин')]);
@@ -65,37 +102,50 @@ function tick(S, W) {
   S.m = (S.m + 1) % 12; if (!S.m) S.yr++; S.turn++; const rep = {};
   S.hurt = S.hurt.filter(r => r.back > S.turn || !S.pool.push({ i: r.i, lvl: r.lvl, xp: r.xp }));
   for (const h of HOUSES) {
-    const t = S.T[h], i = income(S, h), w = wage(S, h), r = rep[h] = { go: i.go, br: i.br, ho: i.ho, wage: w, left: 0, made: '', melt: 0 };
-    t.br += i.br; t.ho += i.ho; t.go += i.go - w;
+    const t = S.T[h], i = income(S, h), w = wage(S, h), r = rep[h] = { wage: w, left: 0, made: [], melt: 0 };
+    for (const k of ['go', 'br', 'ho']) { t[k] += i[k]; r[k] = i[k] + save(t, k, i.up[k]); } t.go -= w;
     if (t.go < 0) { t.go = 0; for (const u of [...forces(S, h), ...castles(S, h).map(c => S.gar[c])]) for (const k of KIN) { const q = Math.ceil(u.men[k] * RU.desert); u.men[k] -= q; r.left += q; } }
-    if (t.job && Object.keys(S.own).some(k => k[0] === 'f' && S.own[k] === h) && --t.job[2] <= 0) { const [k, m] = t.job; t.job = null; if (!m) { t.store.push(k); r.made = k; } else if (S.rnd() < RU.melt) { t.ag += RU.item[k]; r.melt = RU.item[k]; } else r.melt = -1; }
+    /* кузницы: готовую вещь заберёт повозка (carts), металл от переплавки сразу в казне. Захвативший кузницу получает и начатую работу */
+    for (const f of forges(S, h)) { const J = S.jobs[f]; if (!J || --J[2] > 0) continue; const [k, m] = J; if (!m) { r.made.push(k); continue; } delete S.jobs[f]; if (S.rnd() < RU.melt) { t.ag += RU.item[k]; r.melt += RU.item[k]; } else r.lost = k; }
   }
   if (!winter(S.m)) for (const k in S.ore) S.ore[k] += RU.ore;
   for (const u of S.units) { u.mv = maxMove(u); }
   return rep;
 }
-/* Обозы. С рудника уходит по одному: стоит в пути 1, 2 или 3 месяца, и в это время его можно перехватить.
-   Возвращает, кто дошёл: [{h, n}] */
+/* Обозы. С рудника руда идёт в кузницу, из кузницы готовая вещь (c.item) в город: 1, 2 или 3 месяца пути, и в это время их можно перехватить.
+   В осаждённый город повозка не едет, ждёт на дороге. Возвращает, кто дошёл */
 function carts(S, W) {
-  const nearest = (h, p) => Object.keys(S.own).filter(f => f[0] === 'f' && S.own[f] === h).sort((a, b) => W.dist(a, p) - W.dist(b, p))[0], done = [];
+  const nearest = (h, p, item) => (item ? castles(S, h) : forges(S, h)).sort((a, b) => W.dist(a, p) - W.dist(b, p))[0], done = [];
   const go = c => { const L = c.p.at(-1).d, lim = L * (c.k + 1) / (c.months + 1); c.k++; c.from = c.i; while (c.i < c.p.length - 1 && c.p[c.i + 1].d <= lim + .01) c.i++; if (c.k > c.months) c.i = c.p.length - 1; c.x = c.p[c.i].x; c.z = c.p[c.i].z; };
-  const plan = (c, x, z) => { c.p = [{ x, z, d: 0 }, ...W.path(W.road(c.to), x, z)]; const d = c.p.at(-1).d; c.months = d <= RU.road[0] ? 1 : d <= RU.road[1] ? 2 : 3; c.k = c.i = 0; };
-  for (const c of S.carts) { if (S.own[c.to] !== c.h) { const f = nearest(c.h, [c.x, c.z]); if (!f) { c.from = c.i; continue; } c.to = f; plan(c, c.x, c.z); } go(c); if (c.k > c.months) { S.T[c.h].ag += c.n; done.push(c); } }
+  const plan = (c, x, z) => { c.p = [{ x, z, d: 0 }, ...W.path(W.road(c.to), x, z)]; const g = q => W.G[W.cell(q.x, q.z)] || 1; c.p.forEach((q, i) => { const o = c.p[i - 1]; if (o) q.d = o.d + (g(q) + g(o)) / 2 * Math.hypot(q.x - o.x, q.z - o.z); });   // дорогу выбирает по колее, а длину считает как пеший
+    const d = c.p.at(-1).d; c.months = d <= RU.road[0] ? 1 : d <= RU.road[1] ? 2 : 3; c.k = c.i = 0; };
+  const unload = c => { const t = S.T[c.h]; if (c.item) S.gar[c.to].store.push(c.item); else { const a = AREA[c.mine]; t.ag += c.n; c.n += S.own[a] === c.h ? save(t, 'ag', c.n * RU.gain.ag[S.gar[a].b.ag]) : 0; } done.push(c); };
+  const send = (c, from) => { plan(c, ...W.D[from]); if (c.p.length < 2) return unload(c); go(c); S.carts.push(c); };
+  for (const c of S.carts) { if (S.own[c.to] !== c.h) { const f = nearest(c.h, [c.x, c.z], c.item); if (!f) { c.from = c.i; continue; } c.to = f; plan(c, c.x, c.z); } if (c.item && S.siege[c.to]) { c.from = c.i; continue; } go(c); if (c.k > c.months) unload(c); }
   S.carts = S.carts.filter(c => !done.includes(c));
-  for (const k in S.ore) { const h = S.own[k]; if (!h || !S.ore[k] || S.carts.some(c => c.mine === k)) continue; const f = nearest(h, W.D[k]); if (!f) continue; const c = { id: 'o' + (++S.n), h, mine: k, to: f, n: S.ore[k] }; plan(c, W.D[k][0], W.D[k][1]); if (c.p.length < 2) { S.T[h].ag += c.n; } else { go(c); S.carts.push(c); } S.ore[k] = 0; }
+  for (const k in S.ore) { const h = S.own[k]; if (!h || !S.ore[k] || S.carts.some(c => c.mine === k)) continue; const f = nearest(h, W.D[k]); if (!f) continue; send({ id: 'o' + (++S.n), h, mine: k, to: f, n: S.ore[k] }, k); S.ore[k] = 0; }
+  for (const f in S.jobs) { const h = S.own[f], [k, m, left] = S.jobs[f], c = h && !m && left <= 0 && nearest(h, W.D[f], 1); if (!c) continue; delete S.jobs[f]; send({ id: 'o' + (++S.n), h, item: k, to: c, n: RU.item[k] }, f); }
   return done;
 }
+/* работа кузницы f: сковать вещь или переплавить одну со склада своего города c */
+function forge(S, f, k) { const t = S.T[S.own[f]]; if (S.jobs[f] || t.ag < RU.item[k]) return false; t.ag -= RU.item[k]; S.jobs[f] = [k, 0, RU.item[k]]; return true; }
+function melt(S, f, c, i) { if (S.jobs[f]) return false; S.jobs[f] = [S.gar[c].store.splice(i, 1)[0], 1, 1]; return true; }
 const escort = (S, c, u) => S.units.find(e => e.lord === c.h && Math.hypot(e.x - c.x, e.z - c.z) < 3.2);
-function rob(S, u, c) { S.carts.splice(S.carts.indexOf(c), 1); S.T[u.lord].ag += c.n; const s = S.T[c.h].sore; s[u.lord] = Math.min(6, (s[u.lord] || 0) + 2); }
-function hire(S, u, k) { const t = S.T[u.lord]; if (!can(t, RU.hire[k])) return false; pay(t, RU.hire[k]); u.men[k] += RU.n; return true; }
-function hireRag(S, u, c) { const t = S.T[u.lord], q = seeker(S, c); if (t.ag < 1 || u.rag.length >= RU.rag || !q) return null; t.ag--; S.pool.splice(S.pool.indexOf(q), 1); const r = ragvar(q.i, gear0(), ['sword', 0], q.lvl, q.xp); u.rag.push(r); return r; }
-function promote(S, W, u, i) { S.T[u.lord].go -= RU.up; const r = u.rag.splice(i, 1)[0], c = W.free(S, u.x, u.z), v = { ...r, id: 'c' + (++S.n), lord: u.lord, men: { sp: 0, ar: 0, cv: 0 }, rag: [], arr: 0, x: c[0], z: c[1], mv: 0, a: 0, ph: -1, rest: -1 }; S.units.push(v); return v; }
-function wear(t, r, i, cmd) { const k = t.store[i]; if (k === 'arr' && !cmd) return; t.store.splice(i, 1); if (k === 'arr') { if (r.arr) t.store.push('arr'); r.arr = 1; } else if (ARMS.includes(k)) { if (r.w[1]) t.store.push(r.w[0]); r.w = [k, 1]; } else { if (r.gear[k]) t.store.push(k); r.gear[k] = 1; } }
-const grow = (r, n) => { r.xp += n; if (r.lvl < 10 && r.xp >= r.lvl * 2) { r.xp -= r.lvl * 2; r.lvl++; return `${r.n}: уровень ${r.lvl}. `; } return ''; };
+function rob(S, u, c) { S.carts.splice(S.carts.indexOf(c), 1); if (c.item) u.bag.push(c.item); else S.T[u.lord].ag += c.n; const s = S.T[c.h].sore; s[u.lord] = Math.min(6, (s[u.lord] || 0) + 2); }
+/* u: командир или гарнизон замка */
+const lordOf = (S, u) => u.none ? S.own[u.castle] : u.lord;
+function hire(S, u, k) { const t = S.T[lordOf(S, u)]; if (!can(t, RU.hire[k])) return false; pay(t, RU.hire[k]); u.men[k] += RU.n; return true; }
+function hireRag(S, u, c) { const t = S.T[lordOf(S, u)], q = seeker(S, c); if (t.ag < 1 || u.rag.length >= RU.rag || !q) return null; t.ag--; S.pool.splice(S.pool.indexOf(q), 1); const r = ragvar(q.i, gear0(), ['sword', 0], q.lvl, q.xp); u.rag.push(r); return r; }
+function promote(S, W, u, i) { S.T[u.lord].go -= RU.up; const r = u.rag.splice(i, 1)[0], c = W.free(S, u.x, u.z), v = { ...r, id: 'c' + (++S.n), lord: u.lord, men: { sp: 0, ar: 0, cv: 0 }, rag: [], bag: [], arr: 0, x: c[0], z: c[1], mv: 0, a: 0, ph: -1, rest: -1 }; S.units.push(v); return v; }
+/* надеть вещь i из списка L (сумка командира или склад города), снятая ложится туда же */
+function wear(L, r, i, cmd) { const k = L[i]; if (k === 'arr' && !cmd) return; L.splice(i, 1); if (k === 'arr') { if (r.arr) L.push('arr'); r.arr = 1; } else if (ARMS.includes(k)) { if (r.w[1]) L.push(r.w[0]); r.w = [k, 1]; } else { if (r.gear[k]) L.push(k); r.gear[k] = 1; } }
+const grow = (r, n) => { if (r.lvl >= RU.top) return ''; r.xp += n; if (r.xp < RU.need(r.lvl)) return ''; r.xp -= RU.need(r.lvl); r.lvl++; if (r.lvl >= RU.top) r.xp = 0; return `${r.n}: уровень ${r.lvl}. `; };
+/* опыт после боя: ведёт u, в строю rag */
+const learn = (u, rag, won) => (u && !u.none ? grow(u, won ? RU.xp.cmd : RU.xp.lost) : '') + rag.map(r => grow(r, won ? RU.xp.rag : RU.xp.lost)).join('');
 const force = (S, W, u) => ({ men: { ...u.men }, lvl: u.lvl, gear: u.gear, w: u.w, rag: u.rag, arr: u.arr, bless: S.T[u.lord].bless });
 /* все, кто защищает замок c: гарнизон и командиры внутри; ведёт лучший из них */
 const inside = (S, W, c) => S.units.filter(u => u.lord === S.own[c] && at(W, u, c)).sort((a, b) => b.lvl + metal(b) / 6 - a.lvl - metal(a) / 6);
-function keepers(S, W, c) { const G = S.gar[c], U = inside(S, W, c), a = U[0] || G, f = force(S, W, { ...a, lord: S.own[c] }); f.men = Object.fromEntries(KIN.map(k => [k, G.men[k] + U.reduce((s, u) => s + u.men[k], 0)])); f.men.sp += G.mil >> 1; f.men.ar += G.mil + 1 >> 1; f.rag = [...G.rag, ...U.flatMap((u, i) => i ? [u, ...u.rag] : u.rag)]; f.none = !U.length; f.wall = true; return f; }
+function keepers(S, W, c) { const G = S.gar[c], U = inside(S, W, c), a = U[0] || G, f = force(S, W, { ...a, lord: S.own[c] }); f.men = Object.fromEntries(KIN.map(k => [k, G.men[k] + U.reduce((s, u) => s + u.men[k], 0)])); f.men.sp += G.mil >> 1; f.men.ar += G.mil + 1 >> 1; f.rag = [...G.rag, ...U.flatMap((u, i) => i ? [u, ...u.rag] : u.rag)]; f.none = !U.length; f.wall = wallOf(S, c); return f; }
 const empty = f => f.none && !f.rag.length && men(f) === 0;
 const storm = (S, W, u, c, n) => { const f = keepers(S, W, c); return empty(f) ? 97 : odds(force(S, W, u), f, n); };
 const chance = (S, W, u, e, n) => { const c = homeAt(S, W, e); return c ? storm(S, W, u, c, n) : odds(force(S, W, u), force(S, W, e), n); };
@@ -108,21 +158,22 @@ function assault(S, W, u, c) {
   const log = [], F = keepers(S, W, c), U = inside(S, W, c), G = S.gar[c], all = [G, ...U], o0 = S.own[c], tw = S.T[u.lord], q = siegeOf(S, W, c), second = q && q.by === u.lord;
   const e = U[0] || { ...G, lord: o0 }, b = [{ ...u.men }, F.men], R = empty(F) ? { win: true, a: { men: { ...u.men }, rag: u.rag.map(() => true) }, d: { men: F.men, rag: [] } } : battle(force(S, W, u), F, S.rnd, log);
   if (!log.length) log.push(['Стены пусты', 1, 0]);
-  const o = { win: R.win, log, u, e, castle: c, was: o0, stage: R.win ? second ? 2 : 1 : 0, got: [], scrap: [], lvl: '', dead: [u.rag.filter((r, j) => !R.a.rag[j]), []], lost: [] };
-  const spoil = (t, k, a, z) => { const r = S.rnd(); if (r < a) { o.got.push(k); t.store.push(k); } else if (r < z) { o.scrap.push(k); t.ag += Math.max(1, RU.item[k] - 1); } };
+  const o = { win: R.win, log, u, e, castle: c, was: o0, stage: R.win ? second ? 2 : 1 : 0, got: [], scrap: [], lvl: ['', ''], dead: [u.rag.filter((r, j) => !R.a.rag[j]), []], lost: [] };
+  const spoil = (t, L, k, a, z) => { const r = S.rnd(); if (r < a) { o.got.push(k); L.push(k); return 1; } if (r < z) { o.scrap.push(k); t.ag += Math.max(1, RU.item[k] - 1); return 1; } };
   u.rag = u.rag.filter((r, j) => R.a.rag[j]); u.men = R.a.men; u.arr = 0; tw.bless = 0; S.T[o0].bless = 0; U.forEach(x => x.arr = 0);
   const mil0 = G.mil, keepMen = f => all.forEach(x => { for (const k of KIN) x.men[k] = f(x.men[k], k); }), keepRag = f => { let i = 0; const gone = []; all.forEach((x, n) => { if (n > 1) i++; x.rag = x.rag.filter(r => { const ok = f(i++); if (!ok) gone.push(r); return ok; }); }); o.dead[1] = gone; };
   if (!R.win) {
     keepMen((v, k) => F.men[k] ? Math.round(v * R.d.men[k] / F.men[k]) : 0); G.mil = Math.round(G.mil * (R.d.men.sp + R.d.men.ar) / Math.max(1, F.men.sp + F.men.ar)); keepRag(i => R.d.rag[i] !== false);
-    for (const r of o.dead[0]) worn(r).forEach(k => spoil(S.T[o0], k, .5, .8)); for (const k of KIN) u.men[k] = Math.floor(u.men[k] * .9);
-    if (S.siege[c]?.by === u.lord) delete S.siege[c]; retreat(S, W, u); u.mv = 0; u.rest = S.turn; if (U[0]) o.lvl = grow(U[0], 2);
+    for (const r of o.dead[0]) worn(r).forEach(k => spoil(S.T[o0], G.store, k, .5, .8)); for (const k of KIN) u.men[k] = Math.floor(u.men[k] * .9);
+    if (S.siege[c]?.by === u.lord) delete S.siege[c]; retreat(S, W, u); u.mv = 0; u.rest = S.turn; 
   } else {
-    for (const r of o.dead[0]) worn(r).forEach(k => tw.store.push(k)); u.mv = 0; if (men(F) >= 8) { o.lvl = grow(u, 2); u.rag.forEach(r => o.lvl += grow(r, 1)); }
+    for (const r of o.dead[0]) u.bag.push(...worn(r)); u.mv = 0;
     if (!second) { let i = 0; keepMen(v => i++ % 2 ? Math.ceil(v / 2) : Math.floor(v / 2)); keepRag(i => i % 2 === 0); G.mil >>= 1; S.siege[c] = { by: u.lord, turn: S.turn }; }
     else { keepMen(() => 0); keepRag(() => false); G.mil = 0; }
-    for (const r of o.dead[1]) worn(r).forEach(k => spoil(tw, k, .5, .8));
-    if (second) fall(S, W, u, c, o, spoil);
+    for (const r of o.dead[1]) worn(r).forEach(k => spoil(tw, u.bag, k, .5, .8));
+    if (second) { o.lvl[0] = learn(u, u.rag, 1); fall(S, W, u, c, o, spoil); }
   }
+  if (o.stage < 2 && men(F) >= 8) o.lvl = [learn(u, u.rag, R.win), learn(U[0], all.flatMap((x, n) => n > 1 ? [x, ...x.rag] : x.rag), !R.win)];
   [0, 1].forEach(i => o.lost[i] = Object.fromEntries(KIN.map(k => [k, b[i][k] - (i ? all.reduce((a, x) => a + x.men[k], k === 'sp' ? G.mil >> 1 : k === 'ar' ? G.mil + 1 >> 1 : 0) : u.men[k])])));
   wounded(S, o.dead.flat()); S.T[o0].sore[u.lord] = Math.min(6, (S.T[o0].sore[u.lord] || 0) + 3); return o;
 }
@@ -130,26 +181,27 @@ function assault(S, W, u, c) {
 function fall(S, W, u, c, o, spoil) {
   const h = S.own[c], t = S.T[h], tw = S.T[u.lord], U = inside(S, W, c); delete S.siege[c]; S.own[c] = u.lord;
   if (castles(S, h).length) { U.forEach(x => { retreat(S, W, x); x.mv = 0; x.rest = S.turn; }); return; }
-  o.out = h; t.dead = true; S.fallen.push(h); for (const x of U) worn(x).forEach(k => spoil(tw, k, .5, .8));
+  o.out = h; t.dead = true; S.fallen.push(h); for (const x of U) worn(x).concat(x.bag).forEach(k => spoil(tw, u.bag, k, .5, .8));
   for (const x of S.units) if (x.lord === h) wounded(S, [x, ...x.rag]);   // люди павшего дома через полгода пойдут служить другим
   S.units = S.units.filter(x => x.lord !== h); S.carts = S.carts.filter(x => x.h !== h); for (const k in S.own) if (S.own[k] === h) S.own[k] = null;
-  for (const k of ['ag', 'go', 'br', 'ho']) { tw[k] += t[k] >> 1; t[k] = 0; } tw.store.push(...t.store); t.store = [];
+  for (const k of ['ag', 'go', 'br', 'ho']) { tw[k] += t[k] >> 1; t[k] = 0; }
 }
 /* место держит войско хозяина, пока стоит на нём */
 const guard = (S, W, k, h) => S.units.find(u => u.lord !== h && u.lord === S.own[k] && at(W, u, k));
 /* бой со всеми последствиями; одинаково для игрока и соперников */
 function clash(S, W, u, e) {
   const c = homeAt(S, W, e); if (c) return assault(S, W, u, c);
-  const log = [], b = [{ ...u.men }, { ...e.men }], R = battle(force(S, W, u), force(S, W, e), S.rnd, log), o = { win: R.win, log, u, e, got: [], scrap: [], lvl: '', dead: [], lost: [] };
+  const log = [], b = [{ ...u.men }, { ...e.men }], R = battle(force(S, W, u), force(S, W, e), S.rnd, log), o = { win: R.win, log, u, e, got: [], scrap: [], lvl: ['', ''], dead: [], lost: [] };
   [[u, R.a, 0], [e, R.d, 1]].forEach(([x, r, i]) => { o.dead[i] = x.rag.filter((q, j) => !r.rag[j]); x.rag = x.rag.filter((q, j) => r.rag[j]); x.men = r.men; x.arr = 0; S.T[x.lord].bless = 0; });
   wounded(S, o.dead.flat()); const [w, l] = R.win ? [u, e] : [e, u], tw = S.T[w.lord], tl = S.T[l.lord];
   for (const k of KIN) l.men[k] = Math.floor(l.men[k] * .9);           // погоня
-  const spoil = (k, a, b) => { const r = S.rnd(); if (r < a) { o.got.push(k); tw.store.push(k); return true; } if (r < b) { o.scrap.push(k); tw.ag += Math.max(1, RU.item[k] - 1); return true; } };
+  const spoil = (k, a, b) => { const r = S.rnd(); if (r < a) { o.got.push(k); w.bag.push(k); return true; } if (r < b) { o.scrap.push(k); tw.ag += Math.max(1, RU.item[k] - 1); return true; } };
   for (const r of o.dead[R.win ? 1 : 0]) worn(r).forEach(k => spoil(k, .5, .8));
-  for (const r of o.dead[R.win ? 0 : 1]) worn(r).forEach(k => tw.store.push(k));  // своих павших победитель подбирает
+  for (const r of o.dead[R.win ? 0 : 1]) w.bag.push(...worn(r));  // своих павших победитель подбирает
   for (const k of worn(l)) if (spoil(k, .2, .3)) { if (ARMS.includes(k)) l.w = ['sword', 0]; else l.gear[k] = 0; }
+  l.bag = l.bag.filter(k => !spoil(k, .2, .3));
   [0, 1].forEach(i => o.lost[i] = Object.fromEntries(KIN.map(k => [k, b[i][k] - (i ? e : u).men[k]])));
-  if (b[R.win ? 1 : 0].sp + b[R.win ? 1 : 0].ar + b[R.win ? 1 : 0].cv >= 8) { o.lvl = grow(w, 2); w.rag.forEach(r => o.lvl += grow(r, 1)); }
+  if (b[R.win ? 1 : 0].sp + b[R.win ? 1 : 0].ar + b[R.win ? 1 : 0].cv >= 8) o.lvl = [learn(u, u.rag, R.win), learn(e, e.rag, !R.win)];
   retreat(S, W, l); l.mv = 0; l.rest = S.turn;   // разбитый до следующего месяца сидит за стенами
   if (w === u) u.mv = Math.max(0, u.mv - 8);
   tl.sore[w.lord] = Math.min(6, (tl.sore[w.lord] || 0) + 2); if (l === u) tw.sore[u.lord] = Math.min(6, (tw.sore[u.lord] || 0) + 2);
@@ -172,6 +224,7 @@ function world(J) {
   }
   W.cell = cell; W.field = field; W.site = k => F[k] || (F[k] = field(...W.D[k]));
   W.road = k => F['r' + k] || (F['r' + k] = field(...W.D[k], 1e9, cart));
+  for (const k in W.D) if (k.length < 4) AREA[k] = W.OWN[k] || HOUSES.reduce((a, c) => W.site(c).d[cell(...W.D[k])] < W.site(a).d[cell(...W.D[k])] ? c : a);
   W.dist = (k, p) => W.site(k).d[cell(p[0], p[1])];
   /* дорога от войска к началу поля f */
   W.path = (f, x, z) => { const o = [], d0 = f.d[cell(x, z)]; if (d0 > 1e8) return o; for (let c = f.fr[cell(x, z)]; c >= 0; c = f.fr[c]) o.push({ x: c % w + .5, z: (c / w | 0) + .5, d: d0 - f.d[c] }); return o; };
@@ -200,23 +253,32 @@ function pickHire(S, h, u, foe) {
   return KIN.filter(k => can(t, RU.hire[k])).sort((a, b) => sc(b) - sc(a))[0];
 }
 /* сколько людей дом прокормит: жалованье не больше 85% дохода, запас казны разрешает больше */
-const keep = (S, h) => { const g = income(S, h).go * .85 + Math.max(0, S.T[h].go - 10) / 10; return 80 * (Math.sqrt(1 + g / 4) - 1); };
+const keep = (S, h) => { const i = income(S, h), g = (i.go + i.up.go) * .85 + Math.max(0, S.T[h].go - 10) / 10; return 80 * (Math.sqrt(1 + g / 4) - 1); };
+/* надеть лучшее из списка L: сперва командиру, потом рагварам */
+function dress(u, L) { for (const r of [u, ...u.rag]) for (let i = L.length - 1; i >= 0; i--) { const k = L[i], cmd = r === u; if (k === 'arr' ? cmd && !r.arr && r.men.ar >= 6 : ARMS.includes(k) ? !r.w[1] : !r.gear[k]) wear(L, r, i, cmd); } }
+/* что строить: рынок, плавильня, дворы, стены вперемешку; стены раньше, если дом в обиде с соседями */
+const PLAN = { go: 5, ag: 4, br: 2.6, ho: 2.4, wall: 3 };
 function household(S, W, h, foe) {
   const t = S.T[h], us = forces(S, h).sort((a, b) => men(b) - men(a)), u = us[0]; if (!u) return;
-  /* надеть лучшее: сперва командиру, потом рагварам */
-  for (const r of [u, ...us.slice(1), ...us.flatMap(v => v.rag)]) for (let i = t.store.length - 1; i >= 0; i--) { const k = t.store[i], cmd = us.includes(r); if (k === 'arr' ? cmd && !r.arr && r.men.ar >= 6 : ARMS.includes(k) ? !r.w[1] : !r.gear[k]) wear(t, r, i, cmd); }
-  if (!t.job && Object.keys(S.own).some(k => k[0] === 'f' && S.own[k] === h)) {
+  for (const v of us) dress(v, v.bag);
+  const angry = Math.max(0, ...Object.values(t.sore)) / 6;
+  for (const c of castles(S, h)) { const b = Object.keys(PLAN).filter(b => canBuild(S, c, b) && t.go - (nextUp(S, c, b).go || 0) >= 4 && t.ag - (nextUp(S, c, b).ag || 0) >= 2).sort((x, y) => { const v = b => (PLAN[b] + (b === 'wall' ? angry * 2 : 0)) / (1 + S.gar[c].b[b]); return v(y) - v(x); })[0]; if (b) build(S, c, b); }
+  for (const f of forges(S, h)) {
+    if (S.jobs[f]) continue;
     const e = foe && men(foe) ? foe.men : { sp: 1, ar: 1, cv: 1 }, m = e.sp + e.ar + e.cv, arm = e.sp / m > .42 ? 'axe' : e.cv / m > .4 ? 'spear' : 'sword', want = [];
     for (const r of us) { if (!r.w[1]) want.push(arm); for (const k of ['chest', 'helm', 'legs']) if (!r.gear[k]) want.push(k); }
     const all = us.reduce((a, v) => a + v.rag.length, 0), few = all < Math.min(5, Math.ceil(men(u) / 10));
     if (!want.length && !few) for (const r of us.flatMap(v => v.rag)) for (const k of ['chest', 'legs', 'helm']) if (!r.gear[k]) want.push(k);
-    const k = want.find(k => RU.item[k] <= t.ag - (few ? 1 : 0)) || (!want.length && u.men.ar >= 8 && !u.arr && t.ag > 3 ? 'arr' : 0);
-    if (k) { t.ag -= RU.item[k]; t.job = [k, 0, RU.item[k]]; } else if (!want.length && t.store.length > 2 && t.ag < 2) t.job = [t.store.shift(), 1, 1];
+    /* что уже куётся, едет или лежит в городе, второй раз не заказывать */
+    for (const k of [...forges(S, h).map(f => S.jobs[f]).filter(j => j && !j[1]).map(j => j[0]), ...S.carts.filter(c => c.h === h && c.item).map(c => c.item), ...castles(S, h).flatMap(c => S.gar[c].store)]) { const i = want.findIndex(q => q === k || ARMS.includes(q) && ARMS.includes(k)); if (i >= 0) want.splice(i, 1); }
+    const k = want.find(k => RU.item[k] <= t.ag - (few ? 1 : 0)) || (!want.length && u.men.ar >= 8 && !u.arr && t.ag > 3 && !castles(S, h).some(c => S.gar[c].store.includes('arr')) ? 'arr' : 0), full = castles(S, h).find(c => S.gar[c].store.length > 2);
+    if (k) forge(S, f, k); else if (!want.length && full && t.ag < 2) melt(S, f, full, 0);
   }
 }
 /* в замке: люди, рагвары, второй командир */
 function muster(S, W, h, u, foe) {
   const t = S.T[h], c = homeAt(S, W, u), G = S.gar[c]; let all = crew(S, h), cap = keep(S, h), k, did = 0; if (siegeOf(S, W, c)) return 0;
+  G.store.push(...u.bag.splice(0)); dress(u, G.store);
   for (const k of KIN) { u.men[k] += G.men[k]; G.men[k] = 0; }   // собрать всех, а перед уходом снова оставить гарнизон
   while (all + 5 <= cap && (k = pickHire(S, h, u, foe))) { if (t.go - RU.hire[k].go < 0) break; hire(S, u, k); all += 5; did += 5; }
   while (t.ag >= 1 && u.rag.length < Math.min(5, Math.ceil(men(u) / 8)) && hireRag(S, u, c)) did += 4;
@@ -237,7 +299,7 @@ function muster(S, W, h, u, foe) {
 function danger(S, W, u, f, home, memo) {   // home: замок, если точка внутри него
   let d = 0; for (const e of S.units) {
     if (e.lord === u.lord || e.rest === S.turn || men(e) < 6) continue; const r = f.d[W.cell(e.x, e.z)]; if (r > maxMove(e) + 4) continue;
-    const key = e.id + home, p = memo[key] ?? (memo[key] = odds(force(S, W, e), home ? { ...force(S, W, u), men: Object.fromEntries(KIN.map(k => [k, u.men[k] + S.gar[home].men[k] + (k === 'cv' ? 0 : S.gar[home].mil >> 1)])), wall: true } : force(S, W, u), 30) / 100), sore = Math.max(S.T[e.lord].sore[u.lord] || 0, S.T[u.lord].sore[e.lord] || 0);
+    const key = e.id + home, p = memo[key] ?? (memo[key] = odds(force(S, W, e), home ? { ...force(S, W, u), men: Object.fromEntries(KIN.map(k => [k, u.men[k] + S.gar[home].men[k] + (k === 'cv' ? 0 : S.gar[home].mil >> 1)])), wall: wallOf(S, home) } : force(S, W, u), 30) / 100), sore = Math.max(S.T[e.lord].sore[u.lord] || 0, S.T[u.lord].sore[e.lord] || 0);
     if (p > .5) d = Math.max(d, (p - .4) * worth(u) * (DAN + sore * .06));
   } return d;
 }
@@ -251,7 +313,7 @@ function choose(S, W, u, busy) {
   for (const c of castles(S, h)) { const d = W.dist(c, [u.x, u.z]); if (at(W, u, c) || c !== H && !S.siege[c]) continue;
     const n = S.siege[c] ? 0 : Math.min(keep(S, h) - crew(S, h), t.go / 2.6 * 5, (t.br + t.ho) / 3 * 5), foes = S.units.filter(e => e.lord !== h && W.dist(c, [e.x, e.z]) < 60), big = Math.max(0, ...foes.map(men)), hunger = Math.min(2.5, Math.max(.7, (big + 8) / (men(u) + 8)));
     const alarm = S.siege[c] ? 45 : foes.some(e => W.dist(c, [e.x, e.z]) < 32 && men(e) > (men(S.gar[c]) + S.gar[c].mil) * 1.3) ? 14 : 0;   // замок в беде: свои спешат на помощь
-    opt.push({ v: (Math.max(0, n) * 1.1 * hunger + Math.max(0, 24 - men(u)) * (n > 4 ? 1.3 : .4) + alarm + (t.ag >= 1 && u.rag.length < men(u) / 8 ? 4 : 0) + 1) / months(d) ** .7 - danger(S, W, u, W.site(c), c, memo) * (months(d) === 1 ? 1 : .5), do: 'home', k: c, f: W.site(c) }); }
+    opt.push({ v: (Math.max(0, n) * 1.1 * hunger + Math.max(0, 24 - men(u)) * (n > 4 ? 1.3 : .4) + alarm + (t.ag >= 1 && u.rag.length < men(u) / 8 ? 4 : 0) + Math.min(3, S.gar[c].store.length) * 4 + 1) / months(d) ** .7 - danger(S, W, u, W.site(c), c, memo) * (months(d) === 1 ? 1 : .5), do: 'home', k: c, f: W.site(c) }); }
   /* места */
   if (men(u) >= 6) for (const k in S.own) {
     const o = S.own[k]; if (o === h || k.length > 3 || busy.has(k)) continue; const f = W.site(k), d = f.d[W.cell(u.x, u.z)]; if (d > maxMove(u) * 3) continue;
@@ -304,4 +366,4 @@ function* aiMonth(S, W, h) {
   }
   t.idle = gained ? 0 : Math.min(8, t.idle + 1); if (S.turn % 6 === 0) for (const q in t.sore) t.sore[q] = Math.max(0, t.sore[q] - 1);
 }
-if (typeof module !== 'undefined') module.exports = { SAVE, RAG, seeker, RU, HOUSES, KIN, MIND, newGame, tick, carts, world, aiMonth, clash, seize, men, heads, worn, income, wage, forces, chance, might, at, maxMove, choose, metal, guard, castles, crew, assault, storm, keepers, siegeOf, rob, escort, homeAt, hire, hireRag, promote, wear };
+if (typeof module !== 'undefined') module.exports = { AREA, areas, lift, build, canBuild, nextUp, forge, melt, forges, wallOf, learn, SAVE, RAG, seeker, RU, HOUSES, KIN, MIND, newGame, tick, carts, world, aiMonth, clash, seize, men, heads, worn, income, wage, forces, chance, might, at, maxMove, choose, metal, guard, castles, crew, assault, storm, keepers, siegeOf, rob, escort, homeAt, hire, hireRag, promote, wear };

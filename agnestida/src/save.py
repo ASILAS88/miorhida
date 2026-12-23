@@ -13,8 +13,8 @@ with P() as p:
             if E('!!document.querySelector("#ok")&&!document.querySelector("#card").hidden'):g.click('#ok')
             elif E('!__a.busy()'):return
         raise SystemExit(f'завис {er}')
-    E('__a.visit("yolt")');g.wait_for_timeout(500);shot(g);E('document.querySelector("#card").scrollTop=900');g.wait_for_timeout(200);shot(g)
-    who=E('document.querySelector(".hero b").innerText');g.click('#kr');assert E('__a.sel().rag.at(-1).n')==who;g.click('#card .x')
+    E('__a.town("yolt","w")');g.wait_for_timeout(500);shot(g);E('document.querySelector("#town").scrollTop=900');g.wait_for_timeout(200);shot(g)
+    who=E('document.querySelector(".hero b").innerText');g.click('#kr');assert E('__a.sel().rag.at(-1).n')==who;g.click('#town .x')
     E('__a.bag(__a.sel())');g.wait_for_timeout(700);shot(g);g.click('[data-r="1"]');g.wait_for_timeout(300);shot(g);g.click('#inv .x')
     E('__a.bag(__a.units.find(u=>u.lord==="khon"))');g.wait_for_timeout(300);g.click('[data-r="0"]');g.wait_for_timeout(300);shot(g);assert g.query_selector('#up') is None;g.click('#inv .x')
     for i in range(3):g.click('#end');wait()

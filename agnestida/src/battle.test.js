@@ -1,5 +1,5 @@
 // node battle.test.js: проверка баланса боя
-const assert = require('assert'), { battle, odds } = require('../battle.js');
+const assert = require('assert'), { BT, battle, odds } = require('../battle.js');
 const mk = (sp, ar, cv, o = {}) => ({ men: { sp, ar, cv }, lvl: 1, gear: { helm: 0, chest: 0, legs: 0 }, w: ['sword', 0], rag: [], ...o });
 const g = o => ({ helm: 0, chest: 0, legs: 0, ...o }), rg = (gear = {}, w = ['sword', 0], lvl = 1) => ({ lvl, gear: g(gear), w });
 const show = (n, v) => console.log(n.padEnd(46), v + '%');
@@ -12,7 +12,7 @@ P('30 конных против 30 лучников', mk(0, 0, 30), mk(0, 30, 0)
 P('30 лучников против 30 копейщиков', mk(0, 30, 0), mk(30, 0, 0), 74, 86);
 P('20 копейщиков против 30 конных', mk(20, 0, 0), mk(0, 0, 30), 3, 35);
 for (const [n, e] of [['копейщиков', mk(30, 0, 0)], ['лучников', mk(0, 30, 0)], ['конных', mk(0, 0, 30)]]) P('10+10+10 против 30 ' + n, mk(10, 10, 10), e, 43, 60);
-P('защита у стен замка', mix(), mix({ wall: 1 }), 3, 15);
+P('защита у стен замка', mix(), mix({ wall: BT.wall }), 3, 15);
 P('на 20% больше людей', mk(14, 14, 8), mix(), 75, 97);
 console.log('\nвещь командира против смешанного войска (металл):');
 const it = [['шлем 1', { gear: g({ helm: 1 }) }, 1], ['поножи 2 (ещё и ход)', { gear: g({ legs: 1 }) }, 2], ['нагрудник 3', { gear: g({ chest: 1 }) }, 3], ['меч 2', { w: ['sword', 1] }, 2], ['секира 2', { w: ['axe', 1] }, 2], ['копьё 1', { w: ['spear', 1] }, 1], ['стрелы 1, один бой', { arr: 1 }, 1]];

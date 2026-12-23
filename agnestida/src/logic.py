@@ -17,10 +17,10 @@ with P() as p:
     click('m1');g.wait_for_timeout(500);d=E('[__a.P().length,__a.P().filter(p=>p.d<=__a.sel().mv+.01).length,__a.sel().mv]');click('m1');g.wait_for_timeout(900);i=E('(u=>[u.go&&u.go.i,u.go&&u.go.m])(__a.sel())');assert i[1]==d[2] and i[0]>0
     while E('!!__a.sel().go'):g.wait_for_timeout(200)
     left=E('__a.P()&&__a.P().length');assert left==d[0]-d[1],(left,d)
-    E('(u=>{const d=__a.W().D.yolt;u.x=(d[0]|0)+.5;u.z=(d[1]|0)+.5;__a.visit("yolt")})(__a.sel())');g.wait_for_timeout(400);shot();print(T('#card'))
+    E('(u=>{const d=__a.W().D.yolt;u.x=(d[0]|0)+.5;u.z=(d[1]|0)+.5;__a.town("yolt","w")})(__a.sel())');g.wait_for_timeout(400);shot();print(T('#town'))
     s0=E('({...__a.g})');g.click('[data-t=ar]');s1=E('({...__a.g})');assert s0['go']-s1['go']==4 and s0['br']-s1['br']==1
     g.click('#kr');assert s1['ag']-E('__a.g.ag')==1 and E('__a.sel().rag.length')==3
-    E('__a.bag(__a.sel())');g.click('[data-r="1"]');E('__a.g.go=20');E('__a.bag(__a.sel(),1)');g.click('#up');g.wait_for_timeout(300);assert E('__a.units.filter(u=>u.lord==="yolt").length')==2
+    g.click('#town .x');E('__a.bag(__a.sel())');g.click('[data-r="1"]');E('__a.g.go=20');E('__a.bag(__a.sel(),1)');g.click('#up');g.wait_for_timeout(300);assert E('__a.units.filter(u=>u.lord==="yolt").length')==2
     # обмен: по одному, числом, ползунком
     M=lambda:E('__a.units.filter(u=>u.lord==="yolt").map(u=>u.men)');a=M();g.click('[data-d="+1sp"]');b1=M();assert b1[1]['sp']==1 and b1[0]['sp']==a[0]['sp']-1
     g.fill('[data-n=bar]','7');assert M()[1]['ar']==7;g.fill('[data-n=bar]','999');g.press('[data-n=bar]','Tab');assert M()[0]['ar']==0;g.fill('[data-n=aar]','9');assert M()[0]['ar']==9
