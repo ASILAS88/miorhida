@@ -70,7 +70,7 @@ function tick(S, W) {
 function carts(S, W) {
   const nearest = (h, p) => Object.keys(S.own).filter(f => f[0] === 'f' && S.own[f] === h).sort((a, b) => W.dist(a, p) - W.dist(b, p))[0], done = [];
   const go = c => { const L = c.p.at(-1).d, lim = L * (c.k + 1) / (c.months + 1); c.k++; c.from = c.i; while (c.i < c.p.length - 1 && c.p[c.i + 1].d <= lim + .01) c.i++; if (c.k > c.months) c.i = c.p.length - 1; c.x = c.p[c.i].x; c.z = c.p[c.i].z; };
-  const plan = (c, x, z) => { c.p = [{ x, z, d: 0 }, ...W.path(W.site(c.to), x, z)]; const d = c.p.at(-1).d; c.months = d <= RU.road[0] ? 1 : d <= RU.road[1] ? 2 : 3; c.k = c.i = 0; };
+  const plan = (c, x, z) => { c.p = [{ x, z, d: 0 }, ...W.path(W.road(c.to), x, z)]; const d = c.p.at(-1).d; c.months = d <= RU.road[0] ? 1 : d <= RU.road[1] ? 2 : 3; c.k = c.i = 0; };
   for (const c of S.carts) { if (S.own[c.to] !== c.h) { const f = nearest(c.h, [c.x, c.z]); if (!f) { c.from = c.i; continue; } c.to = f; plan(c, c.x, c.z); } go(c); if (c.k > c.months) { S.T[c.h].ag += c.n; done.push(c); } }
   S.carts = S.carts.filter(c => !done.includes(c));
   for (const k in S.ore) { const h = S.own[k]; if (!h || !S.ore[k] || S.carts.some(c => c.mine === k)) continue; const f = nearest(h, W.D[k]); if (!f) continue; const c = { id: 'o' + (++S.n), h, mine: k, to: f, n: S.ore[k] }; plan(c, W.D[k][0], W.D[k][1]); if (c.p.length < 2) { S.T[h].ag += c.n; } else { go(c); S.carts.push(c); } S.ore[k] = 0; }
@@ -151,16 +151,18 @@ function seize(S, u, k) { const o = S.own[k]; if (o) S.T[o].sore[u.lord] = Math.
 function world(J) {
   const W = { ...J, G: J.G.map(v => v / 10) }, w = J.W, N = W.G.length, F = {};
   const cell = (x, z) => (z | 0) * w + (x | 0);
-  function field(x, z) {
+  function field(x, z, G = W.G) {
     const d = new Float32Array(N).fill(1e9), fr = new Int32Array(N).fill(-1), q = [[0, cell(x, z)]]; d[q[0][1]] = 0;
     while (q.length) {
       const [f, c] = q[0], l = q.pop(); if (q.length) { let k = 0; for (;;) { let i = 2 * k + 1; if (i >= q.length) break; if (i + 1 < q.length && q[i + 1][0] < q[i][0]) i++; if (q[i][0] >= l[0]) break; q[k] = q[i]; k = i; } q[k] = l; }
       if (f > d[c] + 1e-4) continue; const X = c % w, Z = c / w | 0;
-      for (let j = -1; j < 2; j++) for (let i = -1; i < 2; i++) { if (!i && !j || X + i < 0 || Z + j < 0 || X + i >= w || Z + j >= W.H) continue; const n = (Z + j) * w + X + i; if (!W.G[n] || i && j && (!W.G[Z * w + X + i] || !W.G[(Z + j) * w + X])) continue; const v = f + (W.G[n] + W.G[c]) / 2 * (i && j ? 1.414 : 1); if (v < d[n] - 1e-4) { d[n] = v; fr[n] = c; let k = q.length; q.push([v, n]); while (k) { const p = (k - 1) >> 1; if (q[p][0] <= v) break; q[k] = q[p]; k = p; } q[k] = [v, n]; } }
+      for (let j = -1; j < 2; j++) for (let i = -1; i < 2; i++) { if (!i && !j || X + i < 0 || Z + j < 0 || X + i >= w || Z + j >= W.H) continue; const n = (Z + j) * w + X + i; if (!W.G[n] || i && j && (!W.G[Z * w + X + i] || !W.G[(Z + j) * w + X])) continue; const v = f + (G[n] + G[c]) / 2 * (i && j ? 1.414 : 1); if (v < d[n] - 1e-4) { d[n] = v; fr[n] = c; let k = q.length; q.push([v, n]); while (k) { const p = (k - 1) >> 1; if (q[p][0] <= v) break; q[k] = q[p]; k = p; } q[k] = [v, n]; } }
     }
     return { d, fr };
   }
   W.cell = cell; W.field = field; W.site = k => F[k] || (F[k] = field(...W.D[k]));
+  /* обоз без дороги не поедет: бездорожье для него впятеро дороже */
+  const mud = W.G.map(v => v > 1 ? v * 5 : v); W.road = k => F['r' + k] || (F['r' + k] = field(...W.D[k], mud));
   W.dist = (k, p) => W.site(k).d[cell(p[0], p[1])];
   /* дорога от войска к началу поля f */
   W.path = (f, x, z) => { const o = [], d0 = f.d[cell(x, z)]; if (d0 > 1e8) return o; for (let c = f.fr[cell(x, z)]; c >= 0; c = f.fr[c]) o.push({ x: c % w + .5, z: (c / w | 0) + .5, d: d0 - f.d[c] }); return o; };
