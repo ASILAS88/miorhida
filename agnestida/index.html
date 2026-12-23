@@ -5,12 +5,13 @@
 <title>Агнестида</title>
 <meta name="claude:search" content="Пошаговая стратегия по миру Миорх, один ход равен месяцу. Рисованная карта всей Пентии с пятью замками, рудниками, кузницами и сёлами. Игрок водит рагваров по дорогам, занимает земли, возит руду, куёт снаряжение, открывает инвентарь рагвара с бронёй и оружием и решает бои по шансам.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%23e8604a' d='M13 2.500l7 5 1.500 8-6 6-9.500-1.500-3.500-7.500 3-7z'/%3E%3Cpath fill='none' stroke='%2312110f' stroke-width='1.800' d='M13.500 3l-2.500 5 3 3-4 4 1.500 5.500M14 11l4 2'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya+SC:wght@500;700&family=Alegreya+Sans:wght@400;500&display=swap">
 <style>
 /* Уголь, кость, агнестия. Красный (--ag) только там, где агнестия; --war только нападение и потеря. Отступы кратны 4 */
 :root{color-scheme:dark;--bg:#12110f;--card:#1c1a18;--up:#2a2723;--up2:#37322b;--line:#efe9de17;--ink:#efe9de;--ink2:#b9b1a4;--ink3:#958e82;--bone:#e6d6b4;--dark:#211a12;--ag:#e8604a;--war:#8e2a1c;--e:cubic-bezier(.22,1,.36,1);--sans:'Alegreya Sans',system-ui,sans-serif;--sc:'Alegreya SC',serif}
 *{box-sizing:border-box;min-width:0}
-html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--ink);font:400 17px/1.35 var(--sans);font-variant-numeric:tabular-nums;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--ink);font:400 17px/1.35 var(--sans);font-variant-numeric:lining-nums tabular-nums;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
 button{font:inherit;color:inherit;cursor:pointer;transition:background-color .15s var(--e),color .15s var(--e),opacity .15s var(--e),transform .15s var(--e)}button:disabled{cursor:default}button:enabled:active{transform:scale(.98)}
 :focus-visible{outline:2px solid var(--bone);outline-offset:2px}
 h2{margin:0;font:500 26px/1.1 var(--sc)}h3{margin:0 0 8px;font:500 17px/1.2 var(--sans);color:var(--ink)}b{font-weight:500}small{font-size:15px;line-height:1.25;color:var(--ink2);text-wrap:balance}
@@ -63,7 +64,7 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:
 .rg{display:flex;align-items:center;gap:12px;padding:4px;margin:0 -4px;width:calc(100% + 8px);min-height:56px;border:0;background:none;text-align:left;border-radius:10px;line-height:1.2}.rg>.im{width:48px;height:48px;border-radius:6px}.rg span{flex:1}.rg i{display:flex;gap:4px}.rg i .im{width:36px;height:36px}
 .sp2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
 .sw{display:grid;grid-template-columns:56px 44px minmax(0,1fr) 44px 56px;align-items:center;gap:8px;margin-bottom:16px}.sw>span{grid-column:1/-1;display:flex;align-items:center;gap:8px;font-weight:500}.sw .th{width:32px;height:32px}.sw .bt{padding:0;min-height:44px;display:grid;place-content:center}
-input{font:500 20px/1 var(--sans);font-variant-numeric:tabular-nums;color:var(--ink)}input[type=number]{width:100%;height:44px;background:var(--card);border:0;border-radius:6px;text-align:center;appearance:textfield;-moz-appearance:textfield}input::-webkit-inner-spin-button{appearance:none}input[type=range]{width:100%;height:44px;margin:0;accent-color:var(--bone)}
+input{font:500 20px/1 var(--sans);font-variant-numeric:lining-nums tabular-nums;color:var(--ink)}input[type=number]{width:100%;height:44px;background:var(--card);border:0;border-radius:6px;text-align:center;appearance:textfield;-moz-appearance:textfield}input::-webkit-inner-spin-button{appearance:none}input[type=range]{width:100%;height:44px;margin:0;accent-color:var(--bone)}
 /* город */
 #town,#atl{position:fixed;inset:0;z-index:7;overflow:auto;background:var(--bg);-webkit-overflow-scrolling:touch}
 .tv{position:relative;height:clamp(192px,33vh,400px);background:var(--card) center 42%/cover;display:flex;align-items:flex-end}
