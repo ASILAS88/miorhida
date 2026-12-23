@@ -22,19 +22,22 @@ function side(u) {
   s.start = mass(s); return s;
 }
 const cnt = (s, t) => s.men[t] / BT.hp[t];
-const mass = s => s.men.sp + s.men.ar + s.men.cv + s.rg.reduce((a, r) => a + Math.max(0, r.h), 0);
-/* удар стороны a по стороне d: сколько здоровья снимается с каждого рода */
+const mass = s => { let m = s.men.sp + s.men.ar + s.men.cv; for (const r of s.rg) if (r.h > 0) m += r.h; return m; };
+/* удар стороны a по стороне d: сколько здоровья снимается с каждого рода. Считается тысячи раз за месяц, поэтому без лишних объектов */
+const T3 = ['sp', 'ar', 'cv'];
 function strike(a, d, only, f, rnd) {
-  const out = { sp: 0, ar: 0, cv: 0, rg: 0 }, M = mass(d); if (M <= 0) return out;
-  const share = { sp: d.men.sp / M, ar: d.men.ar / M, cv: d.men.cv / M }; share.rg = 1 - share.sp - share.ar - share.cv;
-  const hit = (pow, prey) => { for (const t in out) out[t] += pow * share[t] * (t === prey ? BT.K : 1) * a.b.vs[t]; };
-  for (const t of ['sp', 'ar', 'cv']) if (!only || only === t) hit(cnt(a, t) * BT.atk[t] * (t === 'ar' ? a.b.ar : 1), BT.prey[t]);
-  if (!only) hit(a.rg.reduce((s, r) => s + (r.h > 0 ? r.a : 0), 0));
-  const k = a.b.atk / d.b.def * f * (.8 + rnd() * .4); for (const t in out) out[t] *= k; return out;
+  const M = mass(d); if (M <= 0) return { sp: 0, ar: 0, cv: 0, rg: 0 };
+  let all = 0; const pow = { sp: 0, ar: 0, cv: 0 };
+  for (const t of T3) if (!only || only === t) all += pow[t] = cnt(a, t) * BT.atk[t] * (t === 'ar' ? a.b.ar : 1);
+  if (!only) for (const r of a.rg) if (r.h > 0) all += r.a;
+  /* урон делится по доле цели в войске; по «своей добыче» он выше в K раз */
+  const k = a.b.atk / d.b.def * f * (.8 + rnd() * .4), X = BT.K - 1, m = d.men, v = a.b.vs;
+  return { sp: m.sp / M * (all + pow.ar * X) * v.sp * k, ar: m.ar / M * (all + pow.cv * X) * v.ar * k, cv: m.cv / M * (all + pow.sp * X) * v.cv * k, rg: (1 - (m.sp + m.ar + m.cv) / M) * all * v.rg * k };
 }
 function take(s, h) {
-  for (const t of ['sp', 'ar', 'cv']) s.men[t] = Math.max(0, s.men[t] - h[t]);
-  let x = h.rg; for (const r of s.rg.slice().reverse()) if (r.h > 0 && x > 0) { const n = s.rg.filter(q => q.h > 0).length, p = Math.min(r.h, Math.max(x / n, x * .5)); r.h -= p; x -= p; }
+  for (const t of T3) s.men[t] = Math.max(0, s.men[t] - h[t]);
+  let x = h.rg, n = 0; for (const r of s.rg) if (r.h > 0) n++;
+  for (let i = s.rg.length - 1; i >= 0 && x > 0; i--) { const r = s.rg[i]; if (r.h <= 0) continue; const p = Math.min(r.h, Math.max(x / n, x * .5)); r.h -= p; x -= p; if (r.h <= 0) n--; }
 }
 /* Этапы: залп лучников, удар конницы, рубка до бегства одной из сторон */
 function battle(u, e, rnd = Math.random, log) {
@@ -46,5 +49,6 @@ function battle(u, e, rnd = Math.random, log) {
   const win = a - d > 0, res = s => ({ men: Object.fromEntries(['sp', 'ar', 'cv'].map(t => [t, Math.min(Math.ceil(cnt(s, t) - 1e-9))])), rag: s.rg.slice(s.skip).map(r => r.h > r.h0 * .12) });
   note(win ? 'Враг бежит' : 'Твои бегут'); return { win, a: res(A), d: res(D) };
 }
-function odds(u, e, n = 240) { let s = 7, w = 0; const r = () => (s = s * 16807 % 2147483647) / 2147483647; for (let i = 0; i < n; i++) w += battle(u, e, r).win; return Math.min(97, Math.max(3, Math.round(w / n * 100))); }
+/* шанс победы u в процентах. Если первые бои все кончились одинаково, исход ясен и дальше не считаем */
+function odds(u, e, n = 240) { let s = 7, w = 0, i = 0; const r = () => (s = s * 16807 % 2147483647) / 2147483647, sure = Math.max(12, n >> 2); while (i < n) { w += battle(u, e, r).win; if (++i === sure && (!w || w === i)) break; } return Math.min(97, Math.max(3, Math.round(w / i * 100))); }
 if (typeof module !== 'undefined') module.exports = { BT, battle, odds, side, mass };
