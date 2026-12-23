@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Агнестида: карта Пентии</title>
+<meta name="claude:search" content="Играбельный образец пошаговой стратегии по миру Миорх. Рисованная карта всей Пентии с пятью замками, рудниками, кузницами и сёлами. Игрок водит рагваров по дорогам, занимает земли, возит руду, куёт снаряжение, открывает инвентарь рагвара с бронёй и оружием и решает бои по шансам.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya+SC:wght@700;800&family=Alegreya+Sans:wght@500;700;800&display=swap">
+<style>
+:root{color-scheme:dark;--p:#1f1b18;--p2:#2c2622;--ln:#6b5a42;--ink:#ece2d0;--dim:#b9ab95;--red:#e2563f;--gd:#d6a552}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;overflow:hidden;background:#151b1e;color:var(--ink);font:500 17px/1.35 'Alegreya Sans',system-ui,sans-serif;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+button{font:inherit;color:inherit;cursor:pointer}button:focus-visible{outline:2px solid #fff;outline-offset:2px}
+h2{margin:0;font:800 25px/1.05 'Alegreya SC',serif}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+.pan{background:var(--p);border:1px solid var(--ln);box-shadow:0 0 0 1px #0b0908,0 4px 14px #0009;border-radius:4px}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="load" style="position:fixed;inset:0;display:grid;place-content:center;justify-items:center;gap:10px;background:#151b1e;z-index:20"><div style="font:800 40px/1 'Alegreya SC',serif">Агнестида</div><div id="lt">Разворачиваем карту Пентии</div><div style="width:220px;height:6px;background:#2c2622"><i id="lb" style="display:block;height:100%;width:0;background:#c8402c"></i></div></div>
+<canvas id="cv" aria-label="Карта Пентии"></canvas>
+<style>
+#top{position:fixed;top:8px;left:8px;right:8px;max-width:600px;margin:auto;display:flex;justify-content:space-between;align-items:center;gap:8px;padding:5px 10px;z-index:3}
+#top b{font:800 19px/1 'Alegreya SC',serif}
+.res{display:flex;gap:10px;font-weight:800;font-size:18px}.res span{display:flex;align-items:center;gap:2px}
+.ic{width:28px;height:28px;flex:none;background:url(pick.webp) 0 0/400% 100%;display:inline-block}
+#tip{position:fixed;left:50%;transform:translateX(-50%);top:58px;width:max-content;max-width:92vw;padding:4px 14px;background:#1f1b18e6;border:1px solid var(--ln);border-radius:4px;z-index:2;text-align:center;font-size:16px}#tip:empty{display:none}
+#bot{position:fixed;left:8px;right:8px;bottom:10px;max-width:600px;margin:auto;display:flex;gap:6px;z-index:3}
+#hs{display:flex;gap:6px;flex:1}
+.hb{flex:1;overflow:hidden;max-width:190px;display:flex;gap:7px;align-items:center;padding:4px;text-align:left;min-height:62px}.hb img{width:52px;height:52px;background:#3b4034;flex:none;object-fit:cover}.hb.on{border-color:var(--gd);box-shadow:0 0 0 1px var(--gd),0 4px 14px #0009}
+.hb b{display:block;white-space:nowrap;font:800 16px/1.1 'Alegreya SC',serif}.hb small{white-space:nowrap;font-size:14px;color:var(--dim)}.bar{display:block;height:4px;background:#0b0908;margin-top:4px}.bar i{display:block;height:100%;background:#8aa35a}
+#mp{position:absolute;right:0;bottom:70px;width:48px;height:46px;display:grid;place-content:center}#end{width:84px;font:800 16px/1.05 'Alegreya SC',serif;background:#7d2418;border-color:#c8604a}
+#card{position:fixed;left:8px;right:8px;bottom:80px;max-width:600px;margin:auto;padding:14px;z-index:4}
+#card p{margin:4px 0 10px;color:#d8ccb8}.x{position:absolute;right:2px;top:2px;width:46px;height:46px;border:0;background:none;font-size:27px;z-index:2}
+.row{display:flex;gap:7px;flex-wrap:wrap}.bt{flex:1 1 130px;min-height:46px;padding:4px 10px;background:var(--p2);border:1px solid var(--ln);border-radius:3px;font-weight:700}.bt.go{background:#7d2418;border-color:#c8604a}.bt:disabled{opacity:.42;cursor:default}
+.its{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-bottom:8px}
+.it{position:relative;background:var(--p2);border:1px solid var(--ln);border-radius:3px;padding:4px 2px 5px;font-size:14px;line-height:1.15;display:flex;flex-direction:column;align-items:center;gap:1px}.it img{width:50px;height:50px}.it:disabled{opacity:.42;cursor:default}.it em{font-style:normal;color:#ff9480;font-weight:800}
+.odds{display:flex;height:25px;margin:0 0 10px;font-weight:800;font-size:15px;line-height:25px}.odds i{font-style:normal;padding:0 8px;white-space:nowrap}
+.cmp{display:grid;grid-template-columns:1fr auto 1fr;gap:2px 12px;margin:0 0 10px;text-align:center}.cmp span:nth-child(3n+1){text-align:right}.cmp span:nth-child(3n){text-align:left}.cmp span:nth-child(3n+2){color:var(--dim)}
+</style>
+<div id="top" class="pan"><b id="sea"></b><div class="res" id="res"></div></div>
+<div id="tip" role="status"></div>
+<section id="card" class="pan" hidden aria-live="polite"></section>
+<div id="bot"><div id="hs"></div><button id="mp" class="pan" aria-label="Вся Пентия"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="#d6a552" stroke-width="1.8" aria-hidden="true"><path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2zM9 4v14M15 6v14"/></svg></button><button id="end" class="pan">Конец сезона</button></div>
+<style>
+#inv{position:fixed;inset:0;margin:auto;max-width:860px;max-height:860px;z-index:8;overflow:auto;background:#1b1714;border:1px solid var(--ln)}
+#inv .g{display:grid;grid-template-columns:minmax(0,1fr);gap:0}
+.dl{position:relative;height:404px;background:radial-gradient(ellipse at 50% 42%,#5d5442,#2b2620 62%,#1b1714);border-bottom:1px solid var(--ln)}
+.dl>img{position:absolute;left:50%;top:8px;height:392px;transform:translateX(-50%)}
+.sl{position:absolute;width:84px;min-height:92px;padding:3px;text-align:center;background:#1b1714d9;border:1px solid var(--ln);border-radius:3px;font-size:14px;line-height:1.1}.sl img{width:58px;height:58px;display:block;margin:auto}.sl.a{border-color:#c8402c}.sl small{color:var(--dim);font-size:13px}.sl.a small{color:#ff9480}
+.hd{padding:13px 50px 9px 14px;border-bottom:1px solid var(--ln)}.hd div{color:var(--dim)}
+.sec{padding:11px 14px;border-bottom:1px solid #3a3129}.sec h3{margin:0 0 6px;font:800 18px/1.1 'Alegreya SC',serif}
+.tr{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.tr div{display:flex;align-items:center;gap:5px;background:var(--p2);padding:4px 6px;border-radius:3px;font-size:14px;line-height:1.1}.tr b{display:block;font-size:21px;line-height:1}.tr svg{width:26px;height:26px;flex:none}
+.bn{margin:0;padding:0;list-style:none;display:grid;gap:2px}.bn li{display:flex;justify-content:space-between;gap:10px}.bn b{color:#a9c46a;white-space:nowrap}
+.nt{color:var(--dim);font-size:15px}.hpb{height:20px;background:#0b0908;margin-bottom:8px}.hpb i{display:block;height:100%;width:100%;transition:width .5s}.bt small{color:var(--dim)}.bt.go small{color:#f0cfc0}.sw{display:grid;grid-template-columns:52px 34px minmax(0,1fr) 34px 52px;align-items:center;gap:6px;margin-bottom:6px;text-align:center}.sw b{font-size:20px}.sw span{display:flex;justify-content:center;align-items:center;gap:6px}.sw svg{width:24px;height:24px}.sw .bt{flex:none;padding:0}.sp2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.rg{display:flex;align-items:center;gap:9px;padding:4px;width:100%;min-height:56px;border:0;background:none;text-align:left;border-radius:3px}.rg:enabled:hover{background:var(--p2)}.rg>img{width:46px;height:46px;background:#3b4034}.rg span{flex:1;line-height:1.15}.rg small{color:var(--dim)}.rg i{display:flex;gap:3px}.rg i img{width:34px;height:34px;background:var(--p2)}
+@media(min-width:760px){#inv{height:min(94vh,690px)}#inv .g{grid-template-columns:400px minmax(0,1fr)}.dl{height:620px;border:0;border-right:1px solid var(--ln)}.dl>img{height:560px;top:26px}}
+</style>
+<section id="inv" hidden role="dialog" aria-label="Рагвар"></section>
+<script src="battle.js"></script>
+<script>
+{
+const $=i=>document.getElementById(i),q=(e,s)=>e.querySelectorAll(s),SZ=6336,PX=SZ/154,sT=Math.sin(50*Math.PI/180),cT=Math.cos(50*Math.PI/180),still=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const lerp=(a,b,t)=>a+(b-a)*t,cl=(v,a,b)=>Math.min(b,Math.max(a,v));
+const LORD={yolt:['Йольт','#9ccc74',0],montan:['Монтан','#f0a04c',1],khon:['Хонстан','#93aaf0',2],berm:['Бермиды','#5cc9bd',3],veon:['Веонис','#ea7a88',4]};
+const SEA=['Весна','Лето','Осень','Зима'];
+const pc=x=>Math.round(x*100)+'%',AR=BT.army;
+const IT={helm:['Шлем',1,'оборона +'+pc(AR.helm.def)],chest:['Нагрудник',3,'оборона +'+pc(AR.chest.def)],legs:['Поножи',2,`оборона +${pc(AR.legs.def)}, ход +6`],sword:['Меч',2,'урон +'+pc(AR.sword.atk)],axe:['Секира',2,'урон по копейщикам +'+pc(AR.axe.sp)],spear:['Копьё',1,'урон по коннице +'+pc(AR.spear.cv)],arr:['Стрелы',1,`урон лучников +${pc(AR.arr.ar)}, на один бой`]},WP=['sword','axe','spear'];
+const TY={sp:'Копейщики',ar:'Лучники',cv:'Конница'};
+const SV={sp:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 21L17 8" stroke="#a88457" stroke-width="2"/><path d="M15 6l6-4-3 7-2 1-2-2z" fill="#d6a552"/><circle cx="9" cy="10" r="5" fill="#6f4c30" stroke="#d6a552"/></svg>',ar:'<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M7 2c11 3 11 17 0 20" stroke="#a88457" stroke-width="2.4"/><path d="M7 2v20" stroke="#ddd2bd"/><path d="M3 12h17m-4-3l4 3-4 3" stroke="#d6a552" stroke-width="1.8"/></svg>',cv:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 22c0-7 2-9 4-11l-5 2-2-3 7-6 2-3 2 3c6 2 8 8 7 18z" fill="#9a7350"/><path d="M13 4c6 2 8 8 7 18h-4c1-8 0-13-3-18z" fill="#3a2a1f"/></svg>'};
+/* хозяева мест */
+const NAME={m:'Рудник агнестии',f:'Кузница',v:'Село',h:'Табун',b:'Медная копь'};
+const own={},RN=['Хальген','Сверен','Бьярен','Эйрен','Кольбен','Стейнар','Вигмар','Одрик','Фрейар','Гуннен','Асгрен','Ивар','Торольф','Эгрен'];
+const G0=(h,c,l)=>({helm:h,chest:c,legs:l}),RG=(n,p,gear=G0(0,0,0),w=['sword',0],lvl=1)=>({n,p,gear,w,lvl,xp:0});
+const U=(id,n,p,lord,lvl,gear,w,men,rag,at)=>({id,n,p,lord,lvl,xp:0,gear,w,men,rag,at,mv:40,a:0,ph:-1});
+const units=[
+ U('ky','Кьяргир',0,'yolt',2,G0(1,0,0),['sword',1],{sp:12,ar:10,cv:4},[RG('Аскел',6,G0(1,0,0)),RG('Торвин',5)],'yolt'),
+ U('ve','Веден',1,'montan',2,G0(1,1,0),['axe',1],{sp:10,ar:12,cv:3},[RG('Рагвар',1),RG('Рагвар',1)],'f2'),
+ U('sg','Сигрен',2,'khon',3,G0(1,0,1),['spear',1],{sp:7,ar:6,cv:12},[RG('Рагвар',2),RG('Рагвар',2)],'khon'),
+ U('ar','Арвис',3,'berm',1,G0(1,0,0),['sword',1],{sp:15,ar:8,cv:3},[RG('Рагвар',3)],'berm'),
+ U('to','Торсен',4,'veon',2,G0(1,1,0),['sword',1],{sp:18,ar:6,cv:2},[RG('Рагвар',4)],'veon')];
+const g={si:0,yr:629,ag:3,go:20,br:9,ho:6,store:['legs'],job:null,ore:{},bless:0,n:0,sel:'ky'};
+const me=u=>u.lord==='yolt',sel=()=>units.find(u=>u.id===g.sel);
+const MX=u=>40+(u.gear.legs?6:0);
+let W0,GR,path=null,goal=null,run=null,cart=null,busy=0;
+
+/* ---------- загрузка ---------- */
+const IM={},ALL={},TL={};let mask=null,MW=0,dirty=1,tick=0;const bmp=async u=>createImageBitmap(await(await fetch(u)).blob());
+const over=s=>ALL[s]||(ALL[s]=bmp(`map/s${s}.webp`).then(b=>{ALL[s]=b;dirty=1;return b}));
+/* кусок карты грузится, только когда попал на экран; в памяти держим 24 последних */
+function tile(k){const t=TL[k];if(t){t.u=++tick;return t.b}TL[k]={u:++tick};bmp(`map/s${k}.webp`).then(b=>{TL[k]={b,u:++tick};const L=Object.keys(TL).filter(q=>TL[q].b).sort((a,b)=>TL[a].u-TL[b].u);while(L.length>24){const q=L.shift();TL[q].b.close();delete TL[q]}dirty=1}).catch(()=>{setTimeout(()=>{delete TL[k];dirty=1},3000)})}
+const A={};
+async function slice(f,n,w,h){const b=await bmp(f),c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');for(let i=0;i<n.length;i++){x.clearRect(0,0,w,h);x.drawImage(b,i*w,0,w,h,0,0,w,h);A[n[i]]=URL.createObjectURL(await new Promise(r=>c.toBlob(r)))}b.close()}
+const Q=k=>A[k]||'data:,';
+const H=(x,z)=>{x=cl(x,0,W0.W-1.01);z=cl(z,0,W0.H-1.01);const i=x|0,j=z|0,f=x-i,k=z-j,a=j*W0.W+i,h=W0.h;return lerp(lerp(h[a],h[a+1],f),lerp(h[a+W0.W],h[a+W0.W+1],f),k)};
+const S2=(x,z)=>[x*PX,(z*sT-H(x,z)*cT+2)*PX];
+const inv=(px,py)=>{const x=px/PX;let z=(py/PX-2)/sT;for(let i=0;i<6;i++)z=(py/PX-2+H(x,z)*cT)/sT;return[x,z]};
+
+/* ---------- путь ---------- */
+/* клетки рядом с дорогой притягиваем к колее и сглаживаем, цена шага не меняется */
+const rut=o=>{for(const p of o){let m=2;for(const r of W0.roads)for(const q of r){const e=(q[0]-p.x)**2+(q[1]-p.z)**2;if(e<m){m=e;p.q=q}}if(p.q)[p.x,p.z]=p.q}for(let k=0;k<3;k++)o.map((p,i)=>{const a=o[i-1],b=o[i+1];return p.q&&a&&b?[(a.x+p.x*2+b.x)/4,(a.z+p.z*2+b.z)/4]:[p.x,p.z]}).forEach((v,i)=>[o[i].x,o[i].z]=v);return o};
+function route(a,b){const w=W0.W,busyC=new Set(units.map(u=>(u.z|0)*w+(u.x|0))),s=(a[1]|0)*w+(a[0]|0),e=(b[1]|0)*w+(b[0]|0);if(!GR[e]||s===e)return null;const d=new Float32Array(GR.length).fill(1e9),fr=new Int32Array(GR.length).fill(-1),hp=[];const hh=i=>Math.hypot(i%w-e%w,(i/w|0)-(e/w|0))*.98,ps=(f,i)=>{let k=hp.length;hp.push([f,i]);while(k){const p=(k-1)>>1;if(hp[p][0]<=f)break;hp[k]=hp[p];k=p}hp[k]=[f,i]},pp=()=>{const t=hp[0],l=hp.pop();if(hp.length){let k=0;for(;;){let c=2*k+1;if(c>=hp.length)break;if(c+1<hp.length&&hp[c+1][0]<hp[c][0])c++;if(hp[c][0]>=l[0])break;hp[k]=hp[c];k=c}hp[k]=l}return t};d[s]=0;ps(hh(s),s);
+ while(hp.length){const[f,c]=pp();if(c===e)break;if(f>d[c]+hh(c)+1e-3)continue;const x=c%w,z=c/w|0;for(let j=-1;j<2;j++)for(let i=-1;i<2;i++){if(!i&&!j)continue;const X=x+i,Z=z+j;if(X<0||Z<0||X>=w||Z>=W0.H)continue;const n=Z*w+X;if(!GR[n]||busyC.has(n)||(i&&j&&(!GR[z*w+X]||!GR[Z*w+x])))continue;const v=d[c]+GR[n]*(i&&j?1.414:1);if(v<d[n]-1e-4){d[n]=v;fr[n]=c;ps(v+hh(n),n)}}}
+ if(fr[e]<0)return null;const o=[];for(let c=e;c!==s;c=fr[c])o.unshift({x:c%w+.5,z:(c/w|0)+.5,d:d[c]});return rut(o)}
+
+/* ---------- окна ---------- */
+const tip=(t,ms)=>{$('tip').textContent=t;clearTimeout(tip.t);if(ms)tip.t=setTimeout(()=>$('tip').textContent='',ms)};
+const ic=k=>`<i class="ic" style="background-position:${{br:0,go:33.33,ho:66.67,ag:100}[k]}% 0"></i>`;
+function hud(){$('sea').textContent=SEA[g.si]+' '+g.yr;$('res').innerHTML=[['ag','агнестия'],['go','золото'],['br','бронза'],['ho','лошади']].map(([k,n])=>`<span title="${n}" aria-label="${n} ${g[k]}">${ic(k)}${g[k]}</span>`).join('');
+ $('hs').innerHTML=units.filter(me).map(u=>`<button class="hb pan${u.id===g.sel?' on':''}" data-u="${u.id}"><img src="${face(u)}" alt=""><span style="flex:1"><b>${u.n}</b><small>${all(u)} бойцов</small><span class="bar"><i style="width:${u.mv/MX(u)*100}%"></i></span></span></button>`).join('');
+ q($('hs'),'button').forEach(b=>b.onclick=()=>{const u=units.find(v=>v.id===b.dataset.u);if(g.sel===u.id)return bag(u);if(run)return;g.sel=u.id;path=goal=null;shut();fly(u);hud()})}
+const PF=(p,h,c)=>Q('p'+(p===0?(h?(c?0:6):7):p===6||p===7?(h?6:p===6?5:7):p)),face=r=>PF(r.p,r.gear.helm,r.gear.chest);
+const tot=u=>u.men.sp+u.men.ar+u.men.cv,all=u=>tot(u)+u.rag.length+1;
+const card=(t,p,h)=>{const c=$('card');c.hidden=false;c.innerHTML=`<button class="x" aria-label="Закрыть">×</button><h2>${t}</h2><p>${p}</p>${h||''}`;c.querySelector('.x').onclick=shut;return c},shut=()=>{$('card').hidden=true},on=(id,f)=>{const b=$(id);if(b)b.onclick=f};
+const bon=u=>{const L=[[`Уровень ${u.lvl}`,`урон и оборона +${pc(BT.lvl*u.lvl)}`]];['helm','chest','legs'].forEach(k=>u.gear[k]&&L.push([IT[k][0],IT[k][2]]));if(u.w[1])L.push([IT[u.w[0]][0],IT[u.w[0]][2]]);if(u.arr)L.push(['Стрелы',IT.arr[2]]);if(me(u)&&g.bless)L.push(['Тефрас','урон +10%, на один бой']);return L};
+const loc=u=>{for(const k in W0.D){const d=W0.D[k];if(Math.hypot(u.x-d[0],u.z-d[1])<2.6)return k}};
+const mates=u=>units.filter(v=>v!==u&&me(v)&&Math.hypot(v.x-u.x,v.z-u.z)<6);
+/* инвентарь: ri - номер рагвара в войске, без него открыт сам командир */
+function bag(u,ri){const r=ri==null?u:u.rag[ri],cmd=r===u,w=r.w,mine=me(u),fig=`f_${w[1]?w[0]+'1':'sword0'}_${(r.gear.helm?1:0)|(r.gear.chest?2:0)|(r.gear.legs?4:0)}`;
+ const sl=(k,pos)=>{const wp=k==='w',a=wp?w[1]:r.gear[k],n=wp?IT[w[0]][0]:IT[k][0];return`<button class="sl ${a?'a':''}" style="${pos}" data-s="${k}" ${mine?'':'disabled'}><img src="${Q(`i_${wp?w[0]:k}${a?1:0}`)}" alt=""><b>${n}</b><br><small>${a?'агнестия':'бронза'}</small></button>`};
+ const gl=r=>['helm','chest','legs'].filter(k=>r.gear[k]).concat(r.w[1]?[r.w[0]]:[]),near=cmd&&mine?mates(u):[],home=loc(u)==='yolt';
+ const e=$('inv');e.hidden=false;e.innerHTML=`<button class="x" aria-label="Закрыть">×</button><div class="hd"><h2>${r.n}</h2><div>${cmd?'Рагвар-командир, '+LORD[u.lord][0]:'Рагвар в войске, командир '+u.n}. Уровень ${r.lvl}${mine?`, опыт ${r.xp} из ${r.lvl*2}`:''}</div></div><div class="g"><div class="dl"><img src="${Q(fig)}" alt="${r.n} в снаряжении">${sl('helm','left:8px;top:14px')}${sl('chest','left:8px;top:132px')}${sl('w','right:8px;top:14px')}${sl('legs','right:8px;top:132px')}</div><div>
+ ${cmd?`<div class="sec"><h3>Войско</h3><div class="tr">${Object.keys(TY).map(k=>`<div>${SV[k]}<span><b>${u.men[k]}</b>${TY[k].toLowerCase()}</span></div>`).join('')}</div>${near.length?`<div class="row" style="margin-top:8px">${near.map(v=>`<button class="bt" data-x="${v.id}">Обмен: ${v.n}</button>`).join('')}</div>`:''}</div>`:`<div class="sec"><button class="bt" id="bk">К командиру</button></div>`}
+ ${mine?`<div class="sec"><h3>Склад</h3>${g.store.length?`<div class="its">${g.store.map((k,i)=>`<button class="it" data-i="${i}" ${k==='arr'&&!cmd?'disabled':''}><img src="${Q(`i_${k}1`)}" alt="">${IT[k][0]}</button>`).join('')}</div><div class="nt">Коснись вещи, чтобы надеть. Коснись надетой, чтобы снять.</div>`:'<div class="nt">Пусто. Новое снаряжение делают в кузнице.</div>'}</div>`:''}
+ ${cmd?`<div class="sec"><h3>Бонусы войску</h3><ul class="bn">${bon(u).map(([a,b])=>`<li><span>${a}</span><b>${b}</b></li>`).join('')}</ul></div>
+ <div class="sec"><h3>Рагвары в войске</h3>${u.rag.map((r,i)=>`<button class="rg" data-r="${i}" ${mine?'':'disabled'}><img src="${face(r)}" alt=""><span><b>${r.n}</b><br><small>уровень ${r.lvl}</small></span><i>${gl(r).map(k=>`<img src="${Q(`i_${k}1`)}" alt="${IT[k][0]}">`).join('')}</i></button>`).join('')||'<div class="nt">Никого. Рагваров нанимают в замке.</div>'}</div>`
+ :`<div class="sec"><div class="nt">Рагвар дерётся в строю. Его снаряжение усиливает только его самого, войску бонусов не даёт.</div><div class="row" style="margin-top:8px"><button class="bt go" id="up" ${home&&g.go>=10&&cmds()<4?'':'disabled'}>Сделать командиром, 10 золота</button></div>${home?cmds()<4?'':'<div class="nt">Командиров может быть не больше четырёх.</div>':'<div class="nt">Повышают только в Йольте.</div>'}</div>`}</div></div>`;
+ e.scrollTop=0;e.querySelector('.x').onclick=()=>{e.hidden=true};if(!mine)return;
+ q(e,'[data-r]').forEach(b=>b.onclick=()=>bag(u,+b.dataset.r));q(e,'[data-x]').forEach(b=>b.onclick=()=>swap(u,units.find(v=>v.id===b.dataset.x)));on('bk',()=>bag(u));on('up',()=>{g.go-=10;raise(u,ri)});
+ q(e,'[data-s]').forEach(b=>b.onclick=()=>{const k=b.dataset.s;if(k==='w'){if(!r.w[1])return;g.store.push(r.w[0]);r.w=['sword',0]}else{if(!r.gear[k])return;r.gear[k]=0;g.store.push(k)}if(cmd)u.mv=Math.min(u.mv,MX(u));bag(u,ri);hud()});
+ q(e,'[data-i]').forEach(b=>b.onclick=()=>{const i=+b.dataset.i,k=g.store[i];g.store.splice(i,1);if(k==='arr'){if(u.arr)g.store.push('arr');u.arr=1}else if(WP.includes(k)){if(r.w[1])g.store.push(r.w[0]);r.w=[k,1]}else{if(r.gear[k])g.store.push(k);r.gear[k]=1}bag(u,ri);hud()})}
+const cmds=()=>units.filter(me).length;
+function freeCell(x,z){for(let d=3;d<9;d++)for(let j=-d;j<=d;j++)for(let i=-d;i<=d;i++){const X=(x|0)+i,Z=(z|0)+j;if(GR[Z*W0.W+X]&&!units.some(u=>(u.x|0)===X&&(u.z|0)===Z))return[X+.5,Z+.5]}}
+function raise(u,i){const r=u.rag.splice(i,1)[0],v={...U('c'+(++g.n),r.n,r.p,'yolt',r.lvl,r.gear,r.w,{sp:0,ar:0,cv:0},[],'yolt'),xp:r.xp};[v.x,v.z]=freeCell(u.x,u.z);v.mv=0;units.push(v);hud();$('inv').hidden=true;swap(u,v);dirty=1}
+/* обмен войсками между двумя командирами рядом */
+function swap(a,b){const e=$('inv');e.hidden=false;const row=(u,v,d)=>u.rag.map((r,i)=>`<button class="rg" data-g="${d}${i}"><img src="${face(r)}" alt=""><span><b>${r.n}</b><br><small>уровень ${r.lvl}</small></span></button>`).join('')||'<div class="nt">Рагваров нет</div>';
+ e.innerHTML=`<button class="x" aria-label="Закрыть">×</button><div class="hd"><h2>Обмен войсками</h2><div>${a.n} и ${b.n}</div></div><div class="sec">${Object.keys(TY).map(k=>`<div class="sw"><button class="bt" data-m="a${k}" ${b.men[k]?'':'disabled'} aria-label="${TY[k]}: к ${a.n}">◀</button><b>${a.men[k]}</b><span>${SV[k]}${TY[k]}</span><b>${b.men[k]}</b><button class="bt" data-m="b${k}" ${a.men[k]?'':'disabled'} aria-label="${TY[k]}: к ${b.n}">▶</button></div>`).join('')}<div class="nt">За касание переходит до 5 воинов.</div></div><div class="sec sp2"><div><h3>${a.n}</h3>${row(a,b,'a')}</div><div><h3>${b.n}</h3>${row(b,a,'b')}</div></div><div class="sec nt">Коснись рагвара, чтобы передать его.</div>`;
+ e.querySelector('.x').onclick=()=>{e.hidden=true;hud()};
+ q(e,'[data-m]').forEach(t=>t.onclick=()=>{const k=t.dataset.m.slice(1),[x,y]=t.dataset.m[0]==='a'?[b,a]:[a,b],n=Math.min(5,x.men[k]);x.men[k]-=n;y.men[k]+=n;swap(a,b);dirty=1});
+ q(e,'[data-g]').forEach(t=>t.onclick=()=>{const[x,y]=t.dataset.g[0]==='a'?[a,b]:[b,a];y.rag.push(x.rag.splice(+t.dataset.g.slice(1),1)[0]);swap(a,b)})}
+
+/* места */
+const T5={sp:['3 бронзы, 2 золота',{br:3,go:2}],ar:['4 золота, 1 бронза',{go:4,br:1}],cv:['3 лошади, 1 бронза, 2 золота',{ho:3,br:1,go:2}]};
+const can=c=>Object.keys(c).every(k=>g[k]>=c[k]),pay=c=>{for(const k in c)g[k]-=c[k]};
+function visit(k){const u=sel(),o=own[k],t=k.length>2?k:k[0],nm=LORD[k]?LORD[k][0]:NAME[t];
+ if(LORD[k]&&o!=='yolt')return card(nm,`Замок феодала. Штурм замков мы ещё не придумали, в этом образце его не взять.`);
+ if(k==='shrine'){const c=card('Святилище Тефраса',g.bless?'Жертва принята: до следующего боя сила войска +10%.':'Ничья земля. Отдай 1 агнестию, и в следующем бою сила войска вырастет на 10%.','<div class="row"><button class="bt go" id="k1">Пожертвовать</button></div>');$('k1').disabled=g.bless||g.ag<1;return on('k1',()=>{g.ag--;g.bless=1;hud();visit(k)})}
+ if(o!=='yolt'){card(nm,`${o?'Держит '+LORD[o][0]+'.':'Ничьё.'} ${gain(t)}`,'<div class="row"><button class="bt go" id="k1">Занять</button></div>');return on('k1',()=>{own[k]='yolt';if(t==='m')g.ore[k]=0;hud();visit(k);tip(nm+' теперь твоё',2400)})}
+ if(LORD[k]){card('Йольт',`Твой замок. Новые бойцы идут в войско, командир ${u.n}. Воинов нанимают по пять.`,`<div class="row">${Object.keys(TY).map(i=>`<button class="bt" data-t="${i}" ${can(T5[i][1])?'':'disabled'}>${TY[i]}<br><small>${T5[i][0]}</small></button>`).join('')}<button class="bt go" id="kr" ${g.ag&&u.rag.length<6?'':'disabled'}>Рагвар<br><small>1 агнестия, без снаряжения</small></button></div>`);on('kr',()=>{g.ag--;const n=g.n++;u.rag.push(RG(RN[n%RN.length],[7,5,6][n%3]));hud();visit(k);tip(u.rag.at(-1).n+' вступил в войско',2400)});return q($('card'),'[data-t]').forEach(b=>b.onclick=()=>{pay(T5[b.dataset.t][1]);u.men[b.dataset.t]+=5;hud();visit(k)})}
+ if(t==='m'){const n=g.ore[k]||0;card(nm,n?`Лежит ${n} руды. Обоз отвезёт её в ближайшую твою кузницу.`:'Руды пока нет. Зимой рудник стоит.','<div class="row"><button class="bt go" id="k1">Отправить обоз</button></div>');$('k1').disabled=!n||!!cart;return on('k1',()=>{const F=Object.keys(own).filter(f=>f[0]==='f'&&own[f]==='yolt').map(f=>route(W0.D[k],W0.D[f])).filter(Boolean).sort((a,b)=>a.at(-1).d-b.at(-1).d)[0];if(!F)return;g.ore[k]=0;cart={p:F,i:0,t:0,x:W0.D[k][0],z:W0.D[k][1],a:0,n};shut();tip('Обоз вышел в кузницу',2600)})}
+ if(t==='f'){const sm=!g.job;card(nm,g.job?(g.job[1]?`Переплавляют: ${IT[g.job[0]][0].toLowerCase()}.`:`Куют: ${IT[g.job[0]][0].toLowerCase()}.`)+' Готово будет к следующему сезону.':'Одно дело за сезон. Цена в агнестии.',sm?`<div class="its">${Object.keys(IT).map(i=>`<button class="it" data-m="${i}" ${g.ag<IT[i][1]?'disabled':''}><img src="${Q(`i_${i}1`)}" alt="">${IT[i][0]}<em>${IT[i][1]}</em></button>`).join('')}</div>${g.store.length?`<p>Переплавить со склада, удача 70%:</p><div class="its" style="margin:0">${g.store.map((i,n)=>`<button class="it" data-r="${n}"><img src="${Q(`i_${i}1`)}" alt="">${IT[i][0]}</button>`).join('')}</div>`:''}`:'');q($('card'),'[data-m]').forEach(b=>b.onclick=()=>{g.ag-=IT[b.dataset.m][1];g.job=[b.dataset.m,0];hud();visit(k)});return q($('card'),'[data-r]').forEach(b=>b.onclick=()=>{g.job=[g.store.splice(+b.dataset.r,1)[0],1];hud();visit(k)})}
+ card(nm,'Твоё. '+gain(t))}
+const gain=t=>({m:'Даёт 2 руды за сезон, кроме зимы.',f:'Здесь куют и переплавляют агнестию.',v:'Даёт 3 золота за сезон.',h:'Даёт 2 лошади за сезон.',b:'Даёт 3 бронзы за сезон.'})[t]||'';
+function meet(e){const u=sel(),w=odds(fz(u),fz(e));card(`${e.n}, ${LORD[e.lord][0]}`,'Копейщики бьют конницу, конница лучников, лучники копейщиков.',`<div class="cmp">${Object.keys(TY).map(k=>`<span><b>${u.men[k]}</b></span><span>${TY[k].toLowerCase()}</span><span><b>${e.men[k]}</b></span>`).join('')}<span><b>${u.rag.length+1}</b></span><span>рагвары</span><span><b>${e.rag.length+1}</b></span></div><div class="odds"><i style="width:${w}%;background:#4f6b34">${w}%</i><i style="flex:1;background:#85381f;text-align:right">${100-w}%</i></div><div class="row"><button class="bt go" id="k1">Напасть</button><button class="bt" id="k3">Осмотреть</button><button class="bt" id="k2">Уйти</button></div>`);on('k2',shut);on('k3',()=>bag(e));on('k1',()=>fight(u,e))}
+/* бой идёт по battle.js, на экране видно, как тают войска */
+const fz=u=>({men:{...u.men},lvl:u.lvl,gear:u.gear,w:u.w,rag:u.rag,arr:u.arr,bless:me(u)&&g.bless});
+const lose=(b,a)=>Object.keys(TY).filter(k=>b[k]-a[k]).map(k=>`${TY[k].toLowerCase()} ${b[k]-a[k]}`).join(', ')||'никого';
+const grow=(r,n)=>{r.xp+=n;if(r.xp>=r.lvl*2){r.xp-=r.lvl*2;r.lvl++;return`${r.n}: уровень ${r.lvl}. `}return''};
+async function fight(u,e){busy=1;const log=[],R=battle(fz(u),fz(e),Math.random,log);card(`Бой: ${u.n} и ${e.n}`,'<span id="ph"></span>',`<div class="hpb"><i id="ha" style="background:#5f8a3a"></i></div><div class="hpb"><i id="hd" style="background:#a8482a"></i></div>`);$('card').querySelector('.x').remove();
+ for(const[n,a,d]of log){$('ph').textContent=n;$('ha').style.width=a*100+'%';$('hd').style.width=d*100+'%';await new Promise(r=>setTimeout(r,still?250:650))}
+ const b={...u.men},gr=r=>['helm','chest','legs'].filter(k=>r.gear[k]).concat(r.w[1]?[r.w[0]]:[]),nm=a=>a.map(k=>IT[k][0].toLowerCase()).join(', '),dead=u.rag.filter((r,i)=>!R.a.rag[i]);u.men=R.a.men;u.rag=u.rag.filter((r,i)=>R.a.rag[i]);g.bless=0;u.arr=0;u.mv=Math.max(0,u.mv-8);
+ let t=`Потери: ${lose(b,u.men)}. ${dead.length?'Погибли рагвары: '+dead.map(r=>r.n).join(', ')+'. ':''}`;
+ if(R.win){const got=[],scr=[];[e,...e.rag].flatMap(gr).concat(dead.flatMap(gr)).forEach(k=>{const r=Math.random();if(r<.5){got.push(k);g.store.push(k)}else if(r<.8){scr.push(k);g.ag+=Math.max(1,IT[k][1]-1)}});units.splice(units.indexOf(e),1);t+=`${got.length?'На склад: '+nm(got)+'. ':''}${scr.length?'Сломано, ушло в металл: '+nm(scr)+'. ':''}`+grow(u,2)+u.rag.map(r=>grow(r,1)).join('');card('Победа',`${e.n} разбит. ${t}`)}
+ else{e.men=R.d.men;e.rag=e.rag.filter((r,i)=>R.d.rag[i]);dead.flatMap(gr).forEach(k=>{if(k in e.gear)e.gear[k]=1});[u.x,u.z]=freeCell(...home(u));card('Поражение',`${t}${dead.some(r=>gr(r).length)?'Их снаряжение досталось врагу. ':''}${u.n} отступил в Йольт.`);fly(u)}path=goal=null;busy=0;hud();dirty=1}
+const home=u=>{const d=W0.D[u.lord];return[(d[0]|0)+.5,(d[1]|0)+.5]};
+
+/* ---------- ходьба ---------- */
+function walk(u,p,mv,end){u.go={p,i:0,t:0,x:u.x,z:u.z,m:mv,end}}
+function step(dt){for(const u of units){const r=u.go;if(!r){u.ph=-1;continue}const p=r.p[r.i];if(!p||p.d>r.m+.01){u.go=null;u.ph=-1;r.end(!p);dirty=1;continue}const L=Math.hypot(p.x-r.x,p.z-r.z)||1;r.t+=dt*6.4/(L*Math.sqrt(GR[(p.z|0)*W0.W+(p.x|0)]));const t=Math.min(1,r.t);u.x=lerp(r.x,p.x,t);u.z=lerp(r.z,p.z,t);u.a=Math.atan2(p.x-r.x,p.z-r.z);u.ph=(u.ph<0?0:u.ph+dt*2.6)%1;if(t>=1){r.x=p.x;r.z=p.z;r.t=0;r.i++;if(me(u))u.mv=Math.max(0,r.m-p.d);const b=me(u)&&$('hs').querySelector(`[data-u=${u.id}] .bar i`);if(b)b.style.width=u.mv/MX(u)*100+'%'}dirty=1}
+ if(cart){const c=cart,p=c.p[c.i];dirty=1;if(!p){g.ag+=c.n;tip(`Обоз дошёл: +${c.n} агнестии`,3000);cart=null;hud();return}const L=Math.hypot(p.x-c.x,p.z-c.z)||1;c.t+=dt*2.8/L;const t=Math.min(1,c.t);c.X=lerp(c.x,p.x,t);c.Z=lerp(c.z,p.z,t);c.a=Math.atan2(p.x-c.x,p.z-c.z);if(t>=1){c.x=p.x;c.z=p.z;c.t=0;c.i++}}}
+function go(){const u=sel(),k=goal;run=1;tip('');follow=1;walk(u,path,u.mv,done=>{run=null;if(done){path=goal=null;hud();if(k.u)meet(k.u);else if(k.k)visit(k.k)}else{path=route([u.x,u.z],[k.x,k.z]);hud();tip(u.n+' устал. Заверши сезон',3000)}})}
+function aim(x,z,k,u2){const u=sel();shut();const t=[x,z];if((x|0)===(u.x|0)&&(z|0)===(u.z|0)){path=goal=null;if(k)visit(k);return}if(goal&&goal.u===u2&&(goal.x|0)===(x|0)&&(goal.z|0)===(z|0)&&path)return go();path=route([u.x,u.z],t);if(!path){goal=null;return tip('Туда не проехать',1800)}goal={x,z,k,u:u2};tip(path.at(-1).d<=u.mv+.01?'Коснись ещё раз, чтобы ехать':'За сезон не доехать, путь продолжится потом',4000)}
+function click(px,py){if(run||busy)return;dirty=1;const kk=Math.max(1.45,.42/V.s);for(const u of units){const[a,b]=S2(u.x,u.z);if(Math.abs(px-a)<32*kk&&py<b+14*kk&&py>b-74*kk){if(me(u)){if(u.id===g.sel){follow=1;return bag(u)}g.sel=u.id;path=goal=null;hud();shut();return}let best=null;for(let j=-1;j<2;j++)for(let i=-1;i<2;i++){if(!i&&!j)continue;const x=(u.x|0)+i,z=(u.z|0)+j;if(GR[z*W0.W+x]){const s=sel(),d=Math.hypot(x+.5-s.x,z+.5-s.z);if(!best||d<best[2])best=[x+.5,z+.5,d]}}if(!best)return;const s=sel();if(Math.hypot(s.x-u.x,s.z-u.z)<1.8)return meet(u);return aim(best[0],best[1],null,u)}}
+ for(const k in W0.P){const p=W0.P[k],[a,b]=S2(p[0],p[1]),r=p[2]*PX;if(Math.abs(px-a)<r*.9&&py<b+r*.7&&py>b-r*1){const d=W0.D[k];return aim((d[0]|0)+.5,(d[1]|0)+.5,k)}}
+ const[x,z]=inv(px,py);if(x<0||z<0||x>=W0.W||z>=W0.H||!GR[(z|0)*W0.W+(x|0)]){shut();path=goal=null;return tip('Туда не проехать',1500)}aim((x|0)+.5,(z|0)+.5)}
+
+/* ---------- сезон ---------- */
+$('end').onclick=async()=>{if(run||busy)return;busy=1;shut();g.si=(g.si+1)%4;if(!g.si)g.yr++;const M=[];let go_=0,br=0,ho=0;for(const k in own)if(own[k]==='yolt'&&!LORD[k]){if(k[0]==='v')go_+=3;if(k[0]==='b')br+=3;if(k[0]==='h')ho+=2;if(k[0]==='m'&&g.si!==3)g.ore[k]=(g.ore[k]||0)+2}g.go+=go_;g.br+=br;g.ho+=ho;if(go_)M.push(`золото +${go_}`);if(br)M.push(`бронза +${br}`);if(ho)M.push(`лошади +${ho}`);
+ let t='';if(g.job){const[k,r]=g.job;if(!r){g.store.push(k);t=`На складе ${IT[k][0].toLowerCase()}. `}else if(Math.random()<.7){g.ag+=IT[k][1];t=`Переплавка удалась: +${IT[k][1]} агнестии. `}else t='Переплавка не удалась, вещь погибла. ';g.job=null}
+ units.forEach(u=>{u.mv=MX(u)});hud();tip(`${SEA[g.si]}. ${t}${M.join(', ')}`,4500);
+ units.filter(u=>!me(u)).forEach(u=>{const L=Object.keys(own).filter(k=>own[k]===u.lord),k=L[Math.random()*L.length|0],d=W0.D[k],p=route([u.x,u.z],[(d[0]|0)+.5,(d[1]|0)+.5]);if(p)walk(u,p.slice(0,-1),u.mv,()=>{})});
+ if(goal){const s=sel();goal.u?path=goal=null:path=route([s.x,s.z],[goal.x,goal.z])}
+ cur=g.si;dirty=1;over(cur);over((cur+1)%4);busy=0};
+let cur=0;
+
+/* ---------- рисование ---------- */
+const cv=$('cv'),cx=cv.getContext('2d'),V={x:0,y:0,s:.4};let W=1,Hh=1,DP=1,follow=0,aimV=null,sh=0;
+const fit=()=>Math.min(W/5560,(Hh-130)/5560);
+function size(){W=innerWidth;Hh=innerHeight;DP=Math.min(devicePixelRatio||1,2.5);cv.width=W*DP;cv.height=Hh*DP;dirty=1}addEventListener('resize',size);
+function fly(u){const[a,b]=S2(u.x,u.z);aimV={x:a,y:b-20,s:Math.max(V.s,.5)};dirty=1}
+const tmp=document.createElement('canvas'),tx=tmp.getContext('2d',{willReadFrequently:true});tmp.width=tmp.height=200;
+/* спрайт с учётом того, что его закрывают деревья и стены */
+function sprite(img,sx,sy,sz,x,z,k,ax,ay){const[a,b]=S2(x,z),w=sz*k,X=a-w*ax,Y=b-w*ay;const s=V.s;cx.save();cx.globalAlpha=.36;cx.fillStyle='#0b0d08';cx.beginPath();cx.ellipse(a+5*k,b+2*k,30*k,13*k,0,0,7);cx.fill();cx.restore();
+ if(mask&&k<2.2){const n=Math.ceil(w/2);if(tmp.width<n)tmp.width=tmp.height=n;tx.clearRect(0,0,n,n);tx.drawImage(img,sx,sy,sz,sz,0,0,n,n);const d=tx.getImageData(0,0,n,n),q=d.data,zr=(z+.9)/W0.H*255;let hid=0;for(let j=0;j<n;j++){const r=((Y+j*2)/3|0)*MW;for(let i=0;i<n;i++)if(q[(j*n+i)*4+3]&&mask[r+((X+i*2)/3|0)]>zr)hid++}
+  if(hid){const big=Math.ceil(w);if(tmp.width<big)tmp.width=tmp.height=big;tx.clearRect(0,0,big,big);tx.drawImage(img,sx,sy,sz,sz,0,0,big,big);const e=tx.getImageData(0,0,big,big),t=e.data;for(let j=0;j<big;j++){const r=((Y+j)/3|0)*MW;for(let i=0;i<big;i++){const o=(j*big+i)*4+3;if(t[o]&&mask[r+((X+i)/3|0)]>zr)t[o]*=.3}}tx.putImageData(e,0,0);cx.drawImage(tmp,0,0,big,big,X,Y,w,w);return}}
+ cx.drawImage(img,sx,sy,sz,sz,X,Y,w,w)}
+const dir=a=>((Math.round(a/(Math.PI/4))%8)+8)%8;
+function text(t,x,y,c,sz,al='center'){cx.font=`800 ${sz}px 'Alegreya SC',serif`;cx.textAlign=al;cx.lineWidth=sz*.26;cx.strokeStyle='#14100dd9';cx.lineJoin='round';cx.strokeText(t,x,y);cx.fillStyle=c;cx.fillText(t,x,y)}
+function draw(){const s=V.s*DP,o=[ALL[cur],...Object.values(ALL)].find(b=>b&&b.width);cx.setTransform(1,0,0,1,0,0);cx.fillStyle='#151b1e';cx.fillRect(0,0,cv.width,cv.height);const ox=cv.width/2-V.x*s,oy=cv.height/2-V.y*s;cx.setTransform(s,0,0,s,ox,oy);cx.imageSmoothingQuality='high';
+ if(o)cx.drawImage(o,0,0,SZ,SZ);if(s>.27)for(let y=0;y<6;y++)for(let x=0;x<6;x++){const X=x*1056,Y=y*1056;if((X+1056)*s+ox<0||(Y+1056)*s+oy<0||X*s+ox>cv.width||Y*s+oy>cv.height)continue;const b=tile(`${cur}_${x}${y}`);if(b)cx.drawImage(b,X,Y,1056.6,1056.6)}
+ const px=1/V.s;/* 1 css px */
+ for(const k in own){if(LORD[k]||k==='shrine')continue;const p=W0.P[k],[a,b]=S2(p[0]-p[2]*.72,p[1]+p[2]*.62),c=own[k]?LORD[own[k]][1]:'#b9ab95',r=Math.max(9*px,13);cx.lineWidth=r*.2;cx.strokeStyle='#14100d';cx.beginPath();cx.moveTo(a,b);cx.lineTo(a,b-r*3);cx.stroke();cx.fillStyle=c;cx.beginPath();cx.moveTo(a,b-r*3);cx.lineTo(a+r*2,b-r*2.35);cx.lineTo(a,b-r*1.7);cx.closePath();cx.fill();cx.lineWidth=r*.13;cx.stroke()}
+ /* путь как в «Героях»: стрелки до цели, зелёные достижимы в этом сезоне, серые нет, пройденные исчезают */
+ if(path){const u=sel(),r=u.go,i0=r?r.i:0,lim=r?r.m:u.mv,sk=px>9?4:px>4.5?2:1;for(let i=i0;i<path.length;i++){const p=path[i],l=i===path.length-1;if(!l&&(path.length-1-i)%sk)continue;const[a,b]=S2(p.x,p.z),n=path[Math.min(path.length-1,i+1)],m=l?path[Math.max(0,i-1)]:p,[a2,b2]=S2(n.x,n.z),[a1,b1]=l?S2(m.x,m.z):[a,b],w=Math.atan2(b2-b1,a2-a1),R=Math.max(6*px,l?17:12);cx.save();cx.translate(a,b);cx.fillStyle=p.d<=lim+.01?'#86d84f':'#9b9892';cx.strokeStyle='#14100d';cx.lineJoin='round';cx.lineWidth=R*.3;cx.beginPath();if(l){cx.scale(1,.8);cx.rotate(.785);const q=R*.32;cx.moveTo(-R,-q);for(const[x,y]of[[-q,-q],[-q,-R],[q,-R],[q,-q],[R,-q],[R,q],[q,q],[q,R],[-q,R],[-q,q],[-R,q]])cx.lineTo(x,y)}else{cx.rotate(w);cx.moveTo(R,0);cx.lineTo(-R*.25,-R*.75);cx.lineTo(-R*.1,-R*.25);cx.lineTo(-R*.9,-R*.25);cx.lineTo(-R*.9,R*.25);cx.lineTo(-R*.1,R*.25);cx.lineTo(-R*.25,R*.75)}cx.closePath();cx.stroke();cx.fill();cx.restore()}}
+ const k0=Math.max(1.45,.42/V.s),L=units.map(u=>({z:u.z,f(){const f=u.ph<0?0:1+(u.ph*4|0)%4;if(u.id===g.sel){const[a,b]=S2(u.x,u.z);cx.strokeStyle='#f0d489';cx.lineWidth=Math.max(2*px,3);cx.beginPath();cx.ellipse(a,b+2,36*k0,19*k0,0,0,7);cx.stroke()}sprite(IM.r,LORD[u.lord][2]*750+f*150,dir(u.a)*150,150,u.x,u.z,k0,.5,.7)}}));if(cart&&cart.X)L.push({z:cart.Z,f(){sprite(IM.cart,dir(cart.a)*150,0,150,cart.X,cart.Z,k0*.95,.5,.66)}});L.sort((a,b)=>a.z-b.z).forEach(l=>l.f());
+ for(const k in LORD){const p=W0.P[k],[a,b]=S2(p[0],p[1]-5.4);text(LORD[k][0],a,b-120,'#f3e8d2',Math.max(17*px,34))}
+ if(V.s>.26)for(const k in W0.P)if(!LORD[k]){const p=W0.P[k],[a,b]=S2(p[0],p[1]+p[2]+1.5);if(units.some(u=>Math.hypot(u.x-W0.D[k][0],u.z-W0.D[k][1])<3.2))continue;text(k==='shrine'?'Святилище Тефраса':NAME[k[0]],a,b,'#d9ccb4',Math.max(13*px,22))}
+ units.forEach(u=>{const[a,b]=S2(u.x,u.z);text(V.s>.2?`${u.n} ${all(u)}`:''+all(u),a,b+36*k0,LORD[u.lord][1],Math.max(14*px,22))})}
+function clampV(){V.s=cl(V.s,fit(),1);const mx=W/2/V.s,my=Hh/2/V.s,a=[420,5980],b=[400,5960];V.x=2*mx>a[1]-a[0]?3200:cl(V.x,a[0]+mx,a[1]-mx);const t=60/V.s,m=80/V.s;V.y=2*my>b[1]-b[0]+t+m?3180+(m-t)/2:cl(V.y,b[0]+my-t,b[1]-my+m)}
+
+/* ---------- касания ---------- */
+const pts=new Map();let dr=null,pin=0;
+cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);pts.set(e.pointerId,[e.clientX,e.clientY]);dr={x:e.clientX,y:e.clientY,m:pts.size>1};aimV=null});
+const zoomAt=(x,y,f)=>{const s0=V.s;V.s=cl(V.s*f,fit(),1);V.x+=(x-W/2)*(1/s0-1/V.s);V.y+=(y-Hh/2)*(1/s0-1/V.s);clampV();dirty=1};
+cv.addEventListener('pointermove',e=>{const p=pts.get(e.pointerId);if(!p||!dr)return;const dx=e.clientX-p[0],dy=e.clientY-p[1];p[0]=e.clientX;p[1]=e.clientY;if(pts.size===2){const[a,b]=[...pts.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]);if(pin)zoomAt((a[0]+b[0])/2,(a[1]+b[1])/2,d/pin);pin=d;dr.m=true;follow=0;V.x-=dx/2/V.s;V.y-=dy/2/V.s;clampV();return}if(Math.hypot(e.clientX-dr.x,e.clientY-dr.y)>8)dr.m=true;if(dr.m){follow=0;V.x-=dx/V.s;V.y-=dy/V.s;clampV();dirty=1}});
+const up=e=>{pts.delete(e.pointerId);pin=0;if(e.type==='pointerup'&&dr&&!dr.m)click(V.x+(e.clientX-W/2)/V.s,V.y+(e.clientY-Hh/2)/V.s);if(!pts.size)dr=null};
+cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);cv.addEventListener('wheel',e=>{e.preventDefault();aimV=null;follow=0;zoomAt(e.clientX,e.clientY,Math.exp(-e.deltaY*.0014))},{passive:false});
+addEventListener('keydown',e=>{if(e.key==='Escape'){$('inv').hidden?shut():$('inv').hidden=true}const m={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];if(m){follow=0;V.x+=m[0]*90/V.s;V.y+=m[1]*90/V.s;clampV();dirty=1}});
+$('mp').onclick=()=>{follow=0;if(V.s>fit()*1.25)aimV={x:3200,y:3180,s:fit()};else fly(sel());dirty=1};
+
+let last=0;function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;step(dt);if(follow&&run){const u=sel(),[a,b]=S2(u.x,u.z),k=1-Math.exp(-dt*5);V.x+=(a-V.x)*k;V.y+=(b-V.y)*k;clampV();dirty=1}
+ if(aimV){const k=still?1:1-Math.exp(-dt*7);V.s*=Math.pow(aimV.s/V.s,k);V.x+=(aimV.x-V.x)*k;V.y+=(aimV.y-V.y)*k;clampV();dirty=1;if(Math.abs(aimV.s/V.s-1)<.004&&Math.hypot(aimV.x-V.x,aimV.y-V.y)<3)aimV=null;else if(Math.abs(aimV.s/V.s-1)<.004&&++sh>70){aimV=null}}else sh=0;
+ if(dirty){dirty=0;draw()}requestAnimationFrame(frame)}
+(async()=>{let n=0;const N=6,pr=()=>{const e=$('lb');if(!e)return;e.style.width=Math.min(100,++n/N*100)+'%'};
+ try{W0=await(await fetch('world.json')).json();GR=W0.G.map(v=>v/10);pr();for(const k in W0.OWN){const n=+k.slice(1);own[k]=W0.OWN[k]&&('mf'.includes(k[0])||(k[0]==='v'&&n<6))?W0.OWN[k]:null}for(const k in LORD)own[k]=k;own.shrine=null;for(const k in own)if(own[k]==='yolt'&&k[0]==='m')g.ore[k]=2;await Promise.all([...['r','cart'].map(async k=>{IM[k]=await bmp(k+'.webp');pr()}),slice('p.webp',[0,1,2,3,4,5,6,7].map(i=>'p'+i),200,200).then(pr),slice('i.webp','helm0 helm1 chest0 chest1 legs0 legs1 sword0 sword1 axe0 axe1 spear0 spear1 arr1'.split(' ').map(i=>'i_'+i),160,160).then(pr)]);
+ units.forEach(u=>{const d=W0.D[u.at];u.x=(d[0]|0)+.5;u.z=(d[1]|0)+.5;u.a=me(u)?.6:-.7});size();
+ bmp('mask.png').then(b=>{const c=document.createElement('canvas');MW=c.width=b.width;c.height=b.height;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(b,0,0);const d=x.getImageData(0,0,c.width,c.height).data,m=new Uint8Array(c.width*c.height);for(let i=0;i<m.length;i++)m[i]=d[i*4];mask=m;dirty=1});
+ await over(0);pr();hud();over(1);const u=sel(),[a,b]=S2(u.x,u.z);V.x=3200;V.y=3180;V.s=fit();clampV();setTimeout(()=>fly(u),900);$('load').remove();(async()=>{for(const k of['sword1','sword0','axe1','spear1'])await slice(`f_${k}.webp`,[0,1,2,3,4,5,6,7].map(i=>`f_${k}_${i}`),460,680)})();tip('Коснись карты, чтобы проложить путь',6000);document.fonts&&document.fonts.ready.then(()=>dirty=1);requestAnimationFrame(t=>{last=t;frame(t)})}catch(e){$('lt').textContent='Карта не загрузилась. Обнови страницу.';console.error(e)}})();
+if(location.hostname==="localhost")window.__a={g,units,V,own,visit,bag,meet,swap,raise,sel,S2,click,aim,W:()=>W0,P:()=>path,busy:()=>!!(busy||run||cart||units.some(u=>u.go)),set:(x,y,s)=>{aimV=null;follow=0;V.x=x;V.y=y;V.s=s;clampV();dirty=1},T:()=>Object.keys(TL).length};
+}
+</script>
+</body>
+</html>
