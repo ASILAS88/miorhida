@@ -25,7 +25,7 @@ function man(o){const b=new B(),hr=o.hr||'#5a3a22',cl=o.cl,cd=o.cd,A=(k)=>o[k]?[
  b.ball(.028,BZ,-.13,1.52,.16,[1,1,.5],7);
  /* оружие */
  const w=weapon(o.w,o.wa);const wm=o.w==='spear'?M4(hR[0],0,hR[2],0,0,-.02):sit?M4(hR[0],hR[1],hR[2],.5,0,-.25):o.w==='axe'?M4(hR[0],hR[1]-.42,hR[2],.12,.2,-.1):M4(hR[0],hR[1],hR[2],2.75,0,.12);b.merge(w,wm);
- if(!sit){const s=new B();s.cyl(.3,.3,.03,cd,0,0,0,2,40,Math.PI/2).lathe([[.3,-.022],[.315,0],[.3,.022]],BZ,0,0,0,7,1,Math.PI/2);s.ball(.075,o.chest?AG:BZ,0,0,.012,[1,1,.75],o.chest?12:7);for(let i=0;i<8;i++)s.ball(.012,BZ,Math.cos(i*.785)*.25,Math.sin(i*.785)*.25,.018,1,7);b.merge(s,M4(-.47,1,.13,.05,-.75,.06,.92))}
+ if(!sit&&!o.nosh){const s=new B();s.cyl(.3,.3,.03,cd,0,0,0,2,40,Math.PI/2).lathe([[.3,-.022],[.315,0],[.3,.022]],BZ,0,0,0,7,1,Math.PI/2);s.ball(.075,o.chest?AG:BZ,0,0,.012,[1,1,.75],o.chest?12:7);for(let i=0;i<8;i++)s.ball(.012,BZ,Math.cos(i*.785)*.25,Math.sin(i*.785)*.25,.018,1,7);b.merge(s,M4(-.47,1,.13,.05,-.75,.06,.92))}
  return b}
 const lerp3=(a,b,t)=>a.map((v,i)=>v+(b[i]-v)*t);
 function blade(b,L,w,c,id){const s=new T.Shape();s.moveTo(-w,0);s.lineTo(-w*.82,L*.82);s.lineTo(0,L);s.lineTo(w*.82,L*.82);s.lineTo(w,0);const g=new T.ExtrudeGeometry(s,{depth:.004,bevelEnabled:true,bevelThickness:.011,bevelSize:w*.55,bevelSegments:1,steps:1});g.translate(0,0,-.002);return b.add(g,c,M4(0,.06,0),id)}

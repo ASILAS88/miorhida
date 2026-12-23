@@ -1,19 +1,19 @@
 /* Бой. Один и тот же расчёт считает шансы, проводит бой и проверяется тестом battle.test.js.
-   Войско: {men:{sp,ar,cv}, lvl, gear:{helm,chest,legs}, w:[вид,агнестия], rag:[{lvl,gear,w}], arr, bless} */
+   Войско: {men:{sp,ar,cv}, lvl, gear:{helm,chest,legs}, w:[вид,агнестия], rag:[{lvl,gear,w}], arr, bless, wall}  wall: обороняется у стен своего замка */
 const BT = {
-  K: 1.5,                                   // урон по «своей добыче»
+  K: 1.478,                                  // урон по «своей добыче»
   prey: { sp: 'cv', cv: 'ar', ar: 'sp' },   // копейщики > конница > лучники > копейщики
-  atk: { sp: 1.12, ar: .86, cv: 1.06 },
-  hp: { sp: 5.6, ar: 4.8, cv: 5 },
+  atk: { sp: 1.129, ar: .885, cv: .914 },
+  hp: { sp: 5, ar: 5, cv: 5 },
   rag: { atk: 2.6, hp: 15 },
   /* личная прибавка рагвару: [урон, живучесть] за вещь из агнестии */
   own: { helm: [0, 4], chest: [0, 12], legs: [0, 8], sword: [1.7, 0], axe: [1.7, 0], spear: [.85, 0] },
   /* прибавка всему войску от вещи командира */
-  army: { helm: { def: .05 }, chest: { def: .15 }, legs: { def: .07 }, sword: { atk: .10 }, axe: { sp: .25 }, spear: { cv: .14 }, arr: { ar: .24 } },
-  lvl: .03, flee: .35, rounds: 12
+  army: { helm: { def: .05 }, chest: { def: .19 }, legs: { def: .09 }, sword: { atk: .10 }, axe: { sp: .25 }, spear: { cv: .2 }, arr: { ar: .2 } },
+  lvl: .03, luck: .4, wall: .35, flee: .35, rounds: 12
 };
 function side(u) {
-  const b = { atk: 1 + u.lvl * BT.lvl + (u.bless ? .1 : 0), def: 1 + u.lvl * BT.lvl, vs: { sp: 1, ar: 1, cv: 1, rg: 1 }, ar: u.arr ? 1 + BT.army.arr.ar : 1 };
+  const b = { atk: 1 + u.lvl * BT.lvl + (u.bless ? .1 : 0), def: 1 + u.lvl * BT.lvl + (u.wall ? BT.wall : 0), vs: { sp: 1, ar: 1, cv: 1, rg: 1 }, ar: u.arr ? 1 + BT.army.arr.ar : 1 };
   const on = Object.keys(u.gear).filter(k => u.gear[k]).concat(u.w[1] ? [u.w[0]] : []);
   for (const k of on) { const a = BT.army[k]; if (a.def) b.def += a.def; if (a.atk) b.atk += a.atk; for (const t of ['sp', 'cv']) if (a[t]) b.vs[t] += a[t]; }
   const hero = r => { const it = Object.keys(r.gear).filter(k => r.gear[k]).concat(r.w[1] ? [r.w[0]] : []); let a = BT.rag.atk + r.lvl * .25, h = BT.rag.hp + r.lvl * 1.2; for (const k of it) { a += BT.own[k][0]; h += BT.own[k][1]; } return { a, h, h0: h }; };
@@ -38,7 +38,7 @@ function take(s, h) {
 }
 /* Этапы: залп лучников, удар конницы, рубка до бегства одной из сторон */
 function battle(u, e, rnd = Math.random, log) {
-  const A = side(u), D = side(e); A.b.atk *= .76 + rnd() * .48; D.b.atk *= .76 + rnd() * .48;  // удача дня
+  const A = side(u), D = side(e); A.b.atk *= 1 + (rnd() * 2 - 1) * BT.luck; D.b.atk *= 1 + (rnd() * 2 - 1) * BT.luck;  // удача дня
   const note = n => log && log.push([n, mass(A) / A.start, mass(D) / D.start]);
   const step = (only, f) => { const x = strike(A, D, only, f, rnd), y = strike(D, A, only, f, rnd); take(D, x); take(A, y); };
   step("ar", .5); note('Залп лучников'); step("cv", .5); note('Удар конницы');

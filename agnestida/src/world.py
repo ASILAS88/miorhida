@@ -133,6 +133,7 @@ for o in roads:
     for x,z in o:G[int(z),int(x)]=1
 for k in D:G[int(D[k][1]),int(D[k][0])]=1
 np.concatenate([h.ravel(),np.minimum(rd,9).ravel(),forest.ravel(),ow.ravel()]).astype(np.float32).tofile('world.bin')
+OWN['v17'],OWN['v10'],OWN['m6']='khon',None,'montan'  # сёла по величине города: Хонстан 4, Веонис 2, остальные по 3; у Монтана, зажатого со всех сторон, второй рудник
 json.dump(dict(OWN=OWN,nx=nx,nz=nz,W=Wu,H=Hu,K=K,P=P,D=D,roads=[[(round(x,2),round(z,2)) for x,z in o] for o in roads],G=(G*10).astype(int).ravel().tolist(),h=[round(float(t),2) for t in h[::K,::K].ravel()]),open('world.json','w'))
 sh=np.clip(.6+(gx*-.6+gz*-.6)*K*.25,.2,1.2)
 v=np.stack([90+h*16,110+h*10,70+h*12],-1)*sh[...,None];v[h<0]=(60,90,110);v[forest>.5]*=.6;v[rd<.5]=(210,180,120);v*=(.45+.55*ow[...,None])
