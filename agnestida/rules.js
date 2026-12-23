@@ -228,7 +228,9 @@ function world(J) {
     for (let b = 0; b < B.length && b <= far; b++) for (const c of B[b] || []) { const f = d[c]; if ((f | 0) !== b) continue; for (let k = L.at[c], e = L.at[c + 1]; k < e; k++) { const n = L.to[k], v = Math.fround(f + L.cost[k]); if (v < d[n] - 1e-4) { d[n] = v; fr[n] = c; const q = v | 0; (B[q] || (B[q] = [])).push(n); } } }
     return { d, fr };
   }
-  W.cell = cell; W.field = field; W.site = k => F[k] || (F[k] = field(...W.D[k]));
+  /* поле зависит только от клетки, а войска подолгу стоят на месте: последние держим в памяти */
+  const near = new Map(); W.near = (x, z) => { const s = cell(x, z); let f = near.get(s); if (f) near.delete(s); else { f = field(x, z, 95); if (near.size > 23) near.delete(near.keys().next().value); } near.set(s, f); return f; };
+  W.cell = cell; W.site = k => F[k] || (F[k] = field(...W.D[k]));
   W.road = k => F['r' + k] || (F['r' + k] = field(...W.D[k], 1e9, cart));
   for (const k in W.D) if (k.length < 4) AREA[k] = W.OWN[k] || HOUSES.reduce((a, c) => W.site(c).d[cell(...W.D[k])] < W.site(a).d[cell(...W.D[k])] ? c : a);
   W.dist = (k, p) => W.site(k).d[cell(p[0], p[1])];
@@ -313,7 +315,7 @@ function danger(S, W, u, f, home, memo) {   // home: замок, если точ
 }
 /* один шаг командира: выбрать дело */
 function choose(S, W, u, busy) {
-  const h = u.lord, t = S.T[h], M = MIND[h], me = W.field(u.x, u.z, 95), opt = [], memo = {}, sizes = HOUSES.map(q => might(S, q)), avg = sizes.reduce((a, b) => a + b, 0) / HOUSES.filter(q => !S.T[q].dead).length, mv = Math.max(u.mv, 0);
+  const h = u.lord, t = S.T[h], M = MIND[h], me = W.near(u.x, u.z), opt = [], memo = {}, sizes = HOUSES.map(q => might(S, q)), avg = sizes.reduce((a, b) => a + b, 0) / HOUSES.filter(q => !S.T[q].dead).length, mv = Math.max(u.mv, 0);
   const months = d => d <= mv ? 1 : 1 + Math.ceil((d - mv) / maxMove(u)), strong = q => sizes[HOUSES.indexOf(q)] / avg;
   const dare = Math.max(50, M.dare - t.idle * 1.5), H = base(S, W, h, [u.x, u.z]), inn = homeAt(S, W, u), here = danger(S, W, u, me, inn, memo), mySiege = HOUSES.find(c => siegeOf(S, W, c)?.by === h && Math.hypot(u.x - W.D[c][0], u.z - W.D[c][1]) < 6);
   opt.push({ v: (mySiege ? 45 : 0) - here, do: 'stay' });
@@ -331,7 +333,7 @@ function choose(S, W, u, busy) {
     const n = months(d); opt.push({ v: v / n ** .9 - danger(S, W, u, f, false, memo) * (n === 1 ? 1 : .6), do: 'take', k, f });
   }
   /* чужой обоз в пределах месяца */
-  if (men(u) >= 6) for (const c of S.carts) { if (c.h === h || busy.has(c.id) || escort(S, c)) continue; const d = me.d[W.cell(c.x, c.z)]; if (d > mv) continue; const f = W.field(c.x, c.z, 60); opt.push({ v: c.n * 17 + (t.sore[c.h] || 0) - danger(S, W, u, f, null, memo) - 4, do: 'rob', c, f }); }
+  if (men(u) >= 6) for (const c of S.carts) { if (c.h === h || busy.has(c.id) || escort(S, c)) continue; const d = me.d[W.cell(c.x, c.z)]; if (d > mv) continue; const f = W.near(c.x, c.z); opt.push({ v: c.n * 17 + (t.sore[c.h] || 0) - danger(S, W, u, f, null, memo) - 4, do: 'rob', c, f }); }
   /* замки: два приступа в разные месяцы, нужны и шанс, и запас сил */
   if (men(u) >= 16) for (const c of HOUSES) {
     const o = S.own[c]; if (o === h || busy.has(c)) continue; const f = W.site(c), d = f.d[W.cell(u.x, u.z)], n = months(d); if (n > 3) continue; const q = siegeOf(S, W, c), mine = q && q.by === h; if (q && (!mine || q.turn === S.turn)) continue;
@@ -360,7 +362,7 @@ function* aiMonth(S, W, h) {
   for (const u of forces(S, h).sort((a, b) => men(b) - men(a))) {
     if (!S.units.includes(u)) continue; if (homeAt(S, W, u)) muster(S, W, h, u, foeOf());
     for (let i = 0; i < 6; i++) {
-      const c = choose(S, W, u, busy); u.plan = c.do; if (c.do === 'stay') break; const f = c.e ? W.field(c.e.x, c.e.z, 95) : c.f; let p = W.path(f, u.x, u.z); if (c.e) p.pop();
+      const c = choose(S, W, u, busy); u.plan = c.do; if (c.do === 'stay') break; const f = c.e ? W.near(c.e.x, c.e.z) : c.f; let p = W.path(f, u.x, u.z); if (c.e) p.pop();
       p = p.filter(q => q.d <= u.mv + .01); if (c.do === 'rob') p.pop(); const taken = q => S.units.some(v => v !== u && (v.x | 0) === (q.x | 0) && (v.z | 0) === (q.z | 0)); while (p.length && taken(p.at(-1))) p.pop();
       if (p.length) { const q = p.at(-1); yield { t: 'move', u, p, c }; u.x = q.x; u.z = q.z; u.mv -= q.d; }
       if (c.k) busy.add(c.k);
