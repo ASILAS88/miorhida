@@ -1,4 +1,4 @@
-# Экран города: виды city/N_S.webp (N город по порядку, S: 1 весна и лето, 2 осень, 3 зима), гербы crest.webp и картинки сооружений b.webp (4 в ряд, 4 ряда, клетка 320x240).
+# Экран города: виды city/N_S.webp (N город по порядку, S: 1 весна и лето, 2 осень, 3 зима), гербы crest.webp места p.webp и картинки сооружений b.webp (4 в ряд, 4 ряда, клетка 320x240).
 # Ряд 1: стены 0..3 уровня. Ряды 2-4: рынок, медный двор, конюшни на уровне 0, 1, 2 и печь кузницы (пусто, стоит, работает).
 # Листы от художника: art/walls.jpg (2x2: уровни 0, 1 / 2, 3), art/yards.jpg (4 столбца, 3 ряда), art/crests.jpg (3x2: дома по порядку, шестой без хозяина), art/city_ДОМ.jpg (лето).
 # Осень и зима получены перекраской лета. Есть рисованные art/city_ДОМ_autumn.jpg или art/city_ДОМ_winter.jpg: берутся они. python3 town.py
@@ -50,6 +50,10 @@ ys,xs=np.where(M);x0,x1,y0,y1=xs.min(),xs.max()+1,ys.min(),ys.max()+1;print('щ�
 T=Image.new('RGBA',(6*120,144))
 for i,c in enumerate(cells):T.paste(Image.fromarray(np.dstack([cv2.cvtColor(np.clip(c.astype(float)*1.18,0,255).astype(np.uint8),cv2.COLOR_BGR2RGB),al])[y0:y1,x0:x1]).resize((120,144),Image.LANCZOS),(i*120,0))
 T.save(OUT+'crest.webp',quality=84,method=6)
+# места на карте p.webp: рудник, кузница, село / табун, копь, святилище. Из квадрата берём полосу 8:5 чуть ниже верха
+P=Image.open(A+'places.jpg').convert('RGB');T=Image.new('RGB',(3*384,2*240))
+for i in range(6):x=17+i%3*411;y=17+i//3*408;T.paste(P.crop((x,y+75,x+392,y+75+245)).resize((384,240),Image.LANCZOS),(i%3*384,i//3*240))
+T.save(OUT+'p.webp',quality=82,method=6)
 W=grid(A+'walls.jpg',2,2);Y=grid(A+'yards.jpg',4,3)
 S=Image.new('RGB',(4*CW,4*CH))
 for i,c in enumerate(W+Y):S.paste(c,(i%4*CW,i//4*CH))

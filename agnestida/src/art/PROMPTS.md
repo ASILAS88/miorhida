@@ -1,28 +1,11 @@
 # «Агнестида»: каких картинок ещё не хватает
 
-Уже в игре: пять городов, гербы, начальный экран для телефона, стены, дворы, войска, 35 портретов.
-Осталось четыре файла, порядок по пользе. Зиму для городов рисовать не нужно: она получена перекраской.
+Уже в игре: пять городов, гербы, места на карте, начальный экран для телефона, стены, дворы, войска, 35 портретов.
+Осталось три файла, порядок по пользе. Зиму для городов рисовать не нужно: она получена перекраской.
 
 Приложи к промту любой из своих городов как образец стиля. Готовую картинку пришли в чат с именем файла, резать ничего не надо.
 
-## 1. Места на карте — `places.jpg`
-
-**Куда:** окно рудника, кузницы, села, табуна, копи и святилища. Сейчас там только название и цифры.
-**Лист:** 3 столбца на 2 ряда, стороны 3:2.
-
-```
-A single game-art sheet, a clean 3 columns by 2 rows grid of six square paintings, equal size, thin plain dark gaps between them, no text, no labels, no numbers.
-Style: match the attached reference. Hand-painted medieval strategy game art, isometric three-quarter view from above, fine dark ink outlines, visible brushwork, muted earthy colours, overcast daylight, weathered materials. Realistic early medieval world, no magic, no glowing spells, no fantasy creatures.
-Row 1, left: a mine cut into a grey cliff, timber entrance, ore cart on short rails, heaps of black ore with thin dark red veins.
-Row 1, centre: a smelting works, a tall conical clay furnace with a wooden windmill driving the bellows, a small smithy with an anvil, black ingots on a bench.
-Row 1, right: a village of thatched log houses around a muddy yard, small grain field, a few peasants, chickens, a well.
-Row 2, left: a horse pasture with a rough wooden fence, five brown and bay horses, a herder, a hay shelter.
-Row 2, centre: an open copper pit with wooden ladders, reddish and green-stained rock, baskets of ore, two miners with picks.
-Row 2, right: an ancient open-air sanctuary, a ring of tall narrow black standing stones on a hilltop, a low stone altar with an ordinary wood fire in the middle, trampled grass, offerings of bread and tools.
-Each scene fills its own square and is centred, important details stay away from the edges.
-```
-
-## 2. Итог боя — `events.jpg`
+## 1. Итог боя — `events.jpg`
 
 **Куда:** окно после боя и штурма. Сейчас там портреты и числа.
 **Лист:** 2 на 2, стороны 16:9.
@@ -37,7 +20,7 @@ Bottom right, a taken castle: the gate stands open, victors ride through into th
 Wide compositions, main action in the centre, faces not in close-up.
 ```
 
-## 3. Вещи и ресурсы — `items.jpg`
+## 2. Вещи и ресурсы — `items.jpg`
 
 **Куда:** кузница, склад, лист рагвара, верхняя доска. Сейчас вещи сделаны трёхмерными и мелко читаются хуже портретов.
 **Лист:** 4 на 4, стороны 1:1.
@@ -51,7 +34,7 @@ Row 3: bronze bearded axe, diagonal; black agnestia bearded axe, diagonal; short
 Row 4: bundle of five arrows with black agnestia heads; heap of raw black ore with dark red veins; small pile of old gold coins; stack of three reddish bronze ingots.
 ```
 
-## 4. Начальный экран для компьютера — `start_h.jpg`
+## 3. Начальный экран для компьютера — `start_h.jpg`
 
 **Куда:** первое, что видит игрок на компьютере. Сейчас там стоит город Йольт.
 **Одна картинка**, стороны 16:9. Приложи свой начальный экран для телефона как образец.

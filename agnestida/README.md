@@ -9,7 +9,7 @@
 - `skin/`, `ui.webp`, `res.webp` вид: материалы окон рисует `src/skin.py`, знаки `src/signs.py`, картинки ресурсов `src/res.js` и `src/res.py`. Слова у знаков лежат в `title`: их показывает мышь или долгое касание
 - `ragvars.js` все 35 рагваров: имя, дом, история. Портреты `rag.webp` и `faces/` собирает `src/faces.py` из `src/art/`
 - `map/` карта: `s{сезон}.webp` обзор, `s{сезон}_{x}{y}.webp` куски, грузятся по мере показа
-- `city/`, `b.webp`, `crest.webp` виды пяти городов (1 весна и лето, 2 осень, 3 зима), сооружения и гербы. Рисованное лежит в `src/art/`: `city_ДОМ.jpg`, `walls.jpg` (2 на 2), `yards.jpg` (4 на 3), `crests.jpg` (3 на 2), `start_v.jpg`. Чего ещё не хватает: `src/art/PROMPTS.md`. Собирает `src/town.py`
+- `city/`, `b.webp`, `crest.webp`, `p.webp` виды пяти городов (1 весна и лето, 2 осень, 3 зима), сооружения, гербы и места на карте. Рисованное лежит в `src/art/`: `city_ДОМ.jpg`, `walls.jpg` (2 на 2), `yards.jpg` (4 на 3), `crests.jpg` (3 на 2), `places.jpg` (3 на 2), `start_v.jpg`. Чего ещё не хватает: `src/art/PROMPTS.md`. Собирает `src/town.py`
 - `start.webp`, `mask.webp`, `icon-*.png` собирает `src/pack.py`
 - `atlas.webp` схематическая карта, рисует `src/atlas.py`
 - `src/` как сделана карта: `world.py` (места и дороги), `runmap.py` (рендер, `three.min.js` лежит рядом, нужен playwright; сначала `world.py`), `post.py` (сборка кусков)
