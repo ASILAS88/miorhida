@@ -1,4 +1,4 @@
-# Экран города: виды city/N_S.webp (N город по порядку, S: 1 весна и лето, 2 осень, 3 зима), гербы crest.webp места p.webp и картинки сооружений b.webp (4 в ряд, 4 ряда, клетка 320x240).
+# Экран города: виды city/N_S.webp (N город по порядку, S: 1 весна и лето, 2 осень, 3 зима), гербы crest.webp места p.webp, итог боя e.webp, вещи i.webp, ресурсы res.webp и картинки сооружений b.webp (4 в ряд, 4 ряда, клетка 320x240).
 # Ряд 1: стены 0..3 уровня. Ряды 2-4: рынок, медный двор, конюшни на уровне 0, 1, 2 и печь кузницы (пусто, стоит, работает).
 # Листы от художника: art/walls.jpg (2x2: уровни 0, 1 / 2, 3), art/yards.jpg (4 столбца, 3 ряда), art/crests.jpg (3x2: дома по порядку, шестой без хозяина), art/city_ДОМ.jpg (лето).
 # Осень и зима получены перекраской лета. Есть рисованные art/city_ДОМ_autumn.jpg или art/city_ДОМ_winter.jpg: берутся они. python3 town.py
@@ -54,6 +54,28 @@ T.save(OUT+'crest.webp',quality=84,method=6)
 P=Image.open(A+'places.jpg').convert('RGB');T=Image.new('RGB',(3*384,2*240))
 for i in range(6):x=17+i%3*411;y=17+i//3*408;T.paste(P.crop((x,y+75,x+392,y+75+245)).resize((384,240),Image.LANCZOS),(i%3*384,i//3*240))
 T.save(OUT+'p.webp',quality=82,method=6)
+# итог боя e.webp (2 на 2): победа, отступление, приступ, взятый замок
+P=Image.open(A+'events.jpg').convert('RGB');w,h=P.size[0]//2,P.size[1]//2;T=Image.new('RGB',(2*640,2*360))
+for i in range(4):x=i%2*w;y=i//2*h;T.paste(P.crop((x+4,y+3,x+w-4,y+h-3)).resize((640,360),Image.LANCZOS),(i%2*640,i//2*360))
+T.save(OUT+'e.webp',quality=80,method=6)
+# вещи i.webp (13 в ряд по 160) и ресурсы res.webp (4 по 112) с листа items.jpg (4 на 4) и horse.jpg: ровный фон листа убираем
+def cut(f):
+    C=cv2.imread(A+f).astype(np.float32);bg=np.median(C[:12].reshape(-1,3),0);d=np.sqrt(((C-bg)**2).sum(2))
+    n,lab,st,_=cv2.connectedComponentsWithStats((d<20).astype(np.uint8),connectivity=4);out=np.isin(lab,[i for i in range(1,n) if st[i,4]>90])
+    al=np.where(cv2.dilate(out.astype(np.uint8),np.ones((5,5),np.uint8))>0,np.clip((d-14)/46,0,1),1)*(~out);al=soft(al,.5)
+    C=np.clip((C-bg*(1-al[...,None]))/np.maximum(al[...,None],.25),0,255);return np.dstack([np.where(al[...,None]>.02,C,0),al*255])
+SH=cut('items.jpg')
+def item(i,n,m,g=1,red=1,c=None):
+    c=SH[i//4*256:(i//4+1)*256,i%4*256:(i%4+1)*256].copy() if c is None else c;ys,xs=np.where(c[...,3]>60);c=c[ys.min():ys.max()+1,xs.min():xs.max()+1]
+    r=c[...,2]-c[...,1]-1.6*np.maximum(c[...,1]-c[...,0],0)      # прожилки красные, дерево рыжее: его не трогаем
+    if red!=1:v=np.clip((r-14)/26,0,1)[...,None];v=soft(v[...,0],1.1)[...,None]*red;c[...,:3]=np.clip(c[...,:3]*(1-np.clip(v,0,1))+np.array((38,52,232))*np.clip(v,0,1),0,255)
+    c[...,:3]=np.clip(c[...,:3]*g,0,255);k=(n-2*m)/max(c.shape[:2]);p=Image.fromarray(cv2.cvtColor(c.astype(np.uint8),cv2.COLOR_BGRA2RGBA));p=p.resize((round(p.width*k),round(p.height*k)),Image.LANCZOS);o=Image.new('RGBA',(n,n));o.paste(p,((n-p.width)//2,(n-p.height)//2));return o
+T=Image.new('RGBA',(13*160,160))
+for i in range(13):T.paste(item(i,160,6,*((1.35,.55) if i in(1,3,5,7,9,11) else (1.08,1))),(i*160,0))
+T.save(OUT+'i.webp',quality=86,method=6)
+T=Image.new('RGBA',(4*112,112))
+for i,(k,g,r) in enumerate(((13,1.25,1.6),(14,1.12,1),(15,1.12,1))):T.paste(item(k,112,3,g,r),(i*112,0))
+T.paste(item(0,112,3,1.15,1,cut('horse.jpg')),(336,0));T.save(OUT+'res.webp',quality=90,method=6)
 W=grid(A+'walls.jpg',2,2);Y=grid(A+'yards.jpg',4,3)
 S=Image.new('RGB',(4*CW,4*CH))
 for i,c in enumerate(W+Y):S.paste(c,(i%4*CW,i//4*CH))
