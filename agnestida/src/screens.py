@@ -27,10 +27,11 @@ with P() as p:
     seen=0
     for i in range(6):
         g.click('#end');wait();seen+=E('__a.S().carts.some(c=>c.item==="helm"&&c.h==="yolt")')
-        if i==0:shot(200);print('подсказка',E('document.querySelector("#tip").innerText'))
+        assert not E('document.querySelector("#tip").innerText'),'новостей в начале месяца нет'
+        if i==0:shot(200)
         if E('__a.S().gar.yolt.store.length'):break
         assert E('__a.S().carts.some(c=>c.item==="helm")') or not i,'повозка пропала'
-    assert seen and E('__a.S().gar.yolt.store.join()')=='helm';print('шлем в городе через месяцев',i+1,'|',E('document.querySelector("#tip").innerText'))
+    assert seen and E('__a.S().gar.yolt.store.join()')=='helm';print('шлем в городе через месяцев',i+1)
     shut();assert 'dot' in E('document.querySelector("#tw").className');E('(u=>{const d=__a.W().D.yolt;u.x=(d[0]|0)+.5;u.z=(d[1]|0)+.5})(__a.sel())');E('__a.town("yolt","s")');shot()
     g.click('[data-s="0"]');assert E('__a.sel().bag.join()')=='helm';g.click('[data-y="0"]');assert E('__a.S().gar.yolt.store.length')==1;g.click('#ts');shot();g.click('#inv [data-r="1"]');g.click('#inv [data-j="0"]');assert E('__a.sel().rag[1].gear.helm')==1;E('document.querySelector("#inv").scrollTop=700');shot();g.click('#inv [data-s=helm]');assert E('__a.sel().bag.join()')=='helm';g.click('#inv .x');assert vis('#town');shut()
     # карта

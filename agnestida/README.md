@@ -13,4 +13,4 @@
 - `start.webp`, `mask.webp`, `icon-*.png` собирает `src/pack.py`
 - `atlas.webp` схематическая карта, рисует `src/atlas.py`
 - `src/` как сделана карта: `world.py` (места и дороги), `runmap.py` (рендер, `three.min.js` лежит рядом, нужен playwright; сначала `world.py`), `post.py` (сборка кусков)
-- проверки: `node src/sim.js 20 96` (партии соперников между собой: партий, месяцев), `node src/battle.test.js` (баланс), `python3 src/logic.py` и `src/siege.py`, `src/save.py`, `src/screens.py`, `src/start.py` (сквозная игра, нужен сервер на порту 8123), `node src/rules.test.js` (кузница, стройка, уровни, старые партии)
+- проверки: `node src/sim.js 20 96` (партии соперников между собой: партий, месяцев), `node src/battle.test.js` (баланс), `python3 src/logic.py` и `src/siege.py`, `src/save.py`, `src/screens.py`, `src/start.py` (сквозная игра, нужен сервер на порту 8123), `node src/rules.test.js` (кузница, стройка, уровни, старые партии), `python3 src/turn.py` (путь между месяцами, часы, камера за врагом, просмотр войск), `python3 src/monkey.py [зерно] [секунд] [1: без движения]` (случайный игрок жмёт всё подряд и ищет сломанные партии)

@@ -9,13 +9,17 @@ while (!G.store.length) { month(S); assert(++n < 4); } assert.deepEqual(G.store,
 u.bag.push(...G.store.splice(0)); u.w = ['axe', 1]; R.wear(u.bag, u, 0, true); assert.deepEqual([u.w, u.bag], [['sword', 1], ['axe']]);
 /* перехват: вещь попадает в сумку того, кто ограбил */
 S.T.yolt.ag = 5; R.forge(S, 'f1', 'helm'); month(S); const c = S.carts.find(c => c.item), foe = S.units.find(u => u.lord === 'khon'); R.rob(S, foe, c); assert.deepEqual(foe.bag, ['helm']); assert(!S.carts.includes(c));
+/* рудник сменил хозяина: повозка нового не ждёт, пока доедет чужая */
+{ const s = start(); month(s); s.ore.m1 = 2; assert(s.carts.some(c => c.mine === 'm1')); s.own.m1 = 'montan'; R.carts(s, W); assert(s.carts.some(c => c.mine === 'm1' && c.h === 'montan')); }
+/* новый командир появляется у ворот и сразу числится в замке */
+{ const s = start(); s.T.yolt.go = 99; const u = s.units[0], v = R.promote(s, W, u, 0); assert.equal(R.homeAt(s, W, v), 'yolt'); }
 /* в осаждённый город повозка не въезжает */
 R.forge(S, 'f1', 'helm'); month(S); S.siege.yolt = { by: 'khon', turn: S.turn }; const k = S.carts.find(c => c.item); [1, 2, 3].forEach(() => R.carts(S, W)); assert(S.carts.includes(k)); delete S.siege.yolt;
 /* стройка: одна в месяц, стены до 3, остальное до 2, плата сразу */
 S = start(); Object.assign(S.T.yolt, { go: 500, br: 500, ho: 500, ag: 50 }); assert(R.build(S, 'yolt', 'go')); assert.equal(S.T.yolt.br, 500 - RU.build.go[0].br); assert(!R.build(S, 'yolt', 'wall'), 'вторая стройка в тот же месяц');
 for (const b in RU.build) for (let i = 0; i < 5; i++) { S.turn++; R.build(S, 'yolt', b); } assert.deepEqual(S.gar.yolt.b, { wall: 3, go: 2, br: 2, ho: 2 });
-/* прибавка: за 10 месяцев ровно 20% от того, что даёт округа */
-const base = R.income(S, 'yolt'); assert(Math.abs(base.up.br - base.br * .4) < 1e-9); const b0 = S.T.yolt.br; for (let i = 0; i < 10; i++) R.tick(S, W); assert(Math.abs(S.T.yolt.br - b0 - base.br * 14) <= 1);
+/* прибавка второго уровня: за 10 месяцев ровно её доля от того, что даёт округа */
+const base = R.income(S, 'yolt'); assert(Math.abs(base.up.br - base.br * R.RU.gain.br[2]) < 1e-9); const b0 = S.T.yolt.br; for (let i = 0; i < 10; i++) R.tick(S, W); assert(Math.abs(S.T.yolt.br - b0 - base.br * 10 * (1 + R.RU.gain.br[2])) <= 1);
 /* чужой город прибавки округе не даёт */
 S.own.v2 = 'yolt'; const up0 = R.income(S, 'yolt').up.go; S.gar.montan.b.go = 2; assert.equal(R.income(S, 'yolt').up.go, up0);
 /* уровни: командир растёт быстрее, выше седьмого нельзя */

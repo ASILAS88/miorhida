@@ -25,7 +25,7 @@ with P() as p:
     M=lambda:E('__a.units.filter(u=>u.lord==="yolt").map(u=>u.men)');a=M();g.click('[data-d="+1sp"]');b1=M();assert b1[1]['sp']==1 and b1[0]['sp']==a[0]['sp']-1
     g.fill('[data-n=bar]','7');assert M()[1]['ar']==7;g.fill('[data-n=bar]','999');g.press('[data-n=bar]','Tab');assert M()[0]['ar']==0;g.fill('[data-n=aar]','9');assert M()[0]['ar']==9
     E('(e=>{e.value=2;e.dispatchEvent(new Event("input"))})(document.querySelector("[data-n=rcv]"))');assert M()[1]['cv']==2;shot();print('обмен',M());g.click('#inv .x')
-    E('(()=>{const e=__a.units.find(u=>u.lord!=="yolt");[e.x,e.z]=__a.free(e.x+9,e.z);__a.meet(e)})()');g.wait_for_timeout(200);shot();print('шанс',T('#card .odds'));g.click('#k1');g.wait_for_timeout(300);wait();shot();print(T('#card'))
+    E('(()=>{const e=__a.units.find(u=>u.lord!=="yolt");[e.x,e.z]=__a.free(e.x+9,e.z);__a.meet(e)})()');assert E('!!document.querySelector("#k3")&&!document.querySelector("#k1")'),'издалека не напасть';E('(()=>{const e=__a.units.find(u=>u.lord!=="yolt"),u=__a.sel();[u.x,u.z]=__a.free(e.x,e.z,1);__a.meet(e)})()');g.wait_for_timeout(200);shot();print('шанс',T('#card .odds'));g.click('#k1');g.wait_for_timeout(300);wait();shot();print(T('#card'))
     for k in range(14):
         g.click('#end');wait();c=E('document.querySelector("#card").hidden')or T('#card');print(T('#sea'),T('#res'),'|',T('#tip'),'|',c)
         if k in(0,3,6,8):shot()
